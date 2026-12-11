@@ -17,11 +17,12 @@ close all;
 
 
 %Read the datasets
-ebola_data = readtable("dataebola-sierra-leone-inf.csv");
+ebola_data = readtable("sir/data/covid/ebola-sierra-leone-inf.csv");
 
-covid_data_weekly = readtable("paramsWeekly.csv");
-covid_data_gamma = readtable("params.csv");
-covid_data = readtable("covid_19_data.csv");
+covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
+covid_data_gamma = readtable("data/covid/params.csv");
+covid_data = readtable("sir/data/covid/covid_19_data.csv");
+
 
 
 
