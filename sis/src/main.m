@@ -173,6 +173,7 @@ lgd.Position = pos;
 
 
 hold off;
+results_table
 
 %Defining a system of DEs
 function dSdt = odefun(t, A, beta, gamma)

@@ -164,15 +164,16 @@ title("SIS model", Interpreter='latex');
 
 xlabel('time $t$ (months)', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
-legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
-pos = lgd.position;
-pos(3) = pos(3) *1.2;
+lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
+pos = lgd.Position;
+%pos(3) = pos(3) *1.2;
 pos(4) = pos(4) *1.2;
 lgd.Position = pos;
 
 
 
 hold off;
+results_table
 
 %Defining a system of DEs
 function dSdt = odefun(t, A, beta, gamma)
