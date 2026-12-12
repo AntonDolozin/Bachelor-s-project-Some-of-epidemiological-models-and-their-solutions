@@ -70,6 +70,20 @@ All notable changes to this project will be documented here.
 -report/matlab/systems_des.tex
  -Written a report purely on MATLAB. Wanted to add a theoretical background at least on Euler's method, it seems to be beyond the scope of the work however.
 
+##[2026-8] - 2026-12-10/11
+#Changed
+-sir/src/main.m
+ -Started the work on SIR model. The skeleton is copied from SIS driver file with 
+  corrections.
+
+#Added
+-sir/src/data
+ -sir/src/data/covid
+   -Directory for Covid-19 datasets.
+ -sir/src/data/ebloa
+   -Directory for Ebola datasets.
+ 
+
 
 
 

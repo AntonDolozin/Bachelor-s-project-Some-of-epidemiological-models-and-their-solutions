@@ -7,51 +7,89 @@ clc;
 clear;
 close all;
 
+
+load("consts.mat", "INFECTIONS")
+
 %Request the setting as a parameter
 
-%infections = {'ebola', 'covid', 'influenza'};
+%msgbox("Available datase")
 
-%infection = input()
+
+isCovid = false;
+isEbola = false;
+isInfluenza = false;
+
+infection = input("Enter an infection for SIR model :\n", "s");
+infection = lower(infection);
+assert(ismember(infection, INFECTIONS))
+
 
 
 
 
 %Read the datasets
-ebola_data = readtable("sir/data/covid/ebola-sierra-leone-inf.csv");
+if strcmp(infection, 'ebola')
+    isEbola = true;
+elseif strcmp(infection, 'covid')
+    isCovid = true;
+elseif strcmp(infection, 'influenza')
+    isInfluenza =true;
+end
 
-covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
-covid_data_gamma = readtable("data/covid/params.csv");
-covid_data = readtable("sir/data/covid/covid_19_data.csv");
+if isEbola
+    acceptable_countires = {'Liberia', 'Guinea', 'Sierra Leone'}
+   % ebola_data = readtable("data/ebola/ebola-sierra-leone-inf.csv");
+   ebola_data = readtable("data/ebola/ebola_2014_2016_clean.csv");
+  
+
+elseif isCovid
+    covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
+    covid_data_gamma = readtable("data/covid/params.csv");
+    covid_data = readtable("data/covid/covid_19_data.csv");
+end
 
 
 
 
 
 %Find the available countries
-countries = unique(covid_data_weekly.Country);
+if isCovid
+ countries = unique(covid_data_weekly.Country);
 
 
 %Getting the country from the user. For covid dataset specifically:
-country = input("Enter the country for modelling: \n", "s");
-assert(ismember({country}, countries), "Enter a valid country.");
+ country = input("Enter the country for modelling: \n", "s");
+ assert(ismember({country}, countries), "Enter a valid country.");
 
 %Removing all of the rows from dataset that do not belong to a given
 %country.
-mask = strcmp(covid_data_weekly.Country, country);
-covid_data_weekly =covid_data_weekly(mask, :)
+ mask = strcmp(covid_data_weekly.Country, country);
+ covid_data_weekly =covid_data_weekly(mask, :);
 
 %Getting gamma for dataset.
-mask = strcmp(covid_data_gamma.Country, country);
-covid_data_gamma = covid_data_gamma(mask, :);
+ mask = strcmp(covid_data_gamma.Country, country);
+ covid_data_gamma = covid_data_gamma(mask, :);
 
-mask= strcmp(covid_data.Country_Region, country);
-covid_data=covid_data(mask, :);
+ mask= strcmp(covid_data.Country_Region, country);
+ covid_data=covid_data(mask, :);
 
-gamma_covid = covid_data_gamma.Gamma;
-beta_covid = covid_data_gamma.RecentBeta;
-N = covid_data_gamma.TotalPopulation
 
-t_interval = [0, length(covid_data_weekly.Country)-1];
+
+ gamma_used = covid_data_gamma.Gamma;
+ beta_used = covid_data_gamma.RecentBeta;
+ %beta_used = 0.0017
+ N = covid_data_gamma.TotalPopulation;
+elseif isEbola
+
+
+    countries = unique(ebola_data.Country);
+    country = input("Enter the country for modelling: \n", "s");
+    assert(ismember({country}, countries), "Enter a valid country.");
+    mask= strcmp(ebola_data.Country, country);
+    ebola_data=ebola_data(mask, :)
+end
+
+
 
 
 
@@ -65,7 +103,8 @@ t_interval = [0, length(covid_data_weekly.Country)-1];
 
 %Functions for infected persons I(t), recovered persons R(t) and susceptible ones S(t) are combined
 %in one vector A.
-% A(1) is S(t) while A(2) is I(t), A(3) is R(T)
+% A(1) is S(t) while A(2) is I(t). Values of R(t) are calculated from
+% relationship 1 - I(t) - S(t)
 %b is beta, gamma is gamma.
   
 
@@ -80,19 +119,26 @@ time_span = input('Enter a timespan (two values): \n', 's');
 %b = input('Enter beta parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
 %g = input('Enter gamma parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
 %I0 = input('Enter initial condition for function of infected I(t) (between 0 and 1): \n', 's');
-R0 = 0;
-
 time = zeros(2, 1);
 tmp = sscanf(time_span, '%f,%f');
 
 time(1) = tmp(1);
 time(2) = tmp(2);
-tmp_I0  = sscanf(I0, '%f');
-S0 = 1- tmp_I0;
-y0= zeros(3, 1);
+if isCovid
+ cleaned_dates = unique(covid_data.ObservationDate);
+ starting_date = cleaned_dates(time(1));
+
+ R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
+ I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
+elseif isEbola
+    cleaned_dates = unique(ebola_data.Date);
+
+end
+
+S0 = 1- I0 - R0;
+y0= zeros(2, 1);
 y0(1) = S0;
-y0(2) = tmp_I0;
-y0(3) = R0;
+y0(2) = I0;
 
 %b_converted = sscanf(b, '%f');
 %g_converted = sscanf(g, '%f');
@@ -100,15 +146,11 @@ y0(3) = R0;
 %Validating values from user
 %assert((0<b_converted)&&(b_converted<1), 'Beta must be between 0 and 1.');
 %assert((0<g_converted) &&(g_converted)<1, 'Gamma must be between 0 and 1.');
-assert((0<y0(1)) &&(y0(1)<1), 'Initial condition must be between 0 and 1.');
+%assert((0<y0(1)) &&(y0(1)<1), 'Initial condition must be between 0 and 1.');
 assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
-assert((t_interval(1)<=time(1)) &&(time(1)<t_interval(2)), 'Lower boundary of time span should fit into a time interval.');
-assert((t_interval(1)<=time(2)) &&(time(2)<=t_interval(2)), 'Upper boundary of time span should fit into a time interval.');
-
-
 
 %Usually, ode45 is using for solving the systems of differential equations
-[t, y] = ode45(@(t, A, beta, gamma)odefun(t, A, beta_covid, gamma_covid), time, y0);
+[t, y] = ode45(@(t, A, beta, gamma)odefun(t, A, beta_used, gamma_used), time, y0);
 
 
 
@@ -118,11 +160,21 @@ I = y(:, 2);
 %Function for recovered or dead R(t) can be calculated much more simply:
 %R(t) = 1 - S(t) - I(t);
 %For illustrative purposes, R(t) is calculated numerically
-R = y(:, 3);
+R = 1- S - I;
 
 ds = diff(S)./diff(t);
 dI = diff(I)./diff(t);
 dR = diff(R)./diff(t);
+
+dr_res = table();
+dr_res = addvars(dr_res, ds);
+dr_res = addvars(dr_res, dR);
+dr_res = addvars(dr_res, dI);
+t_temp = t;
+t = t(2:end);
+dr_res = addvars(dr_res, t);
+t=t_temp;
+
 
 
 
@@ -130,9 +182,22 @@ dR = diff(R)./diff(t);
 
 
 %Adding respective columns with results to table
+if isCovid
+ step = (time(2)-time(1))/length(t);
+ forecast_date = starting_date + days(1:step:(time(2)-time(1)));
+ forecast_date = forecast_date';
+ results_table = addvars(results_table, forecast_date);
+ forecast_date_temp = forecast_date;
+ forecast_date = forecast_date(2:end);
+ dr_res = addvars(dr_res, forecast_date);
+ forecast_date= forecast_date_temp;
+
+end
+ 
 results_table= addvars(results_table, t);
 results_table= addvars(results_table, S);
 results_table = addvars(results_table, I);
+results_table = addvars(results_table, R);
 
 
 
@@ -140,6 +205,7 @@ results_table = addvars(results_table, I);
 main_figure =figure;
 picture_width = 20;
 height_ratio =0.65;
+subplot(2, 1, 1)
 
 set(main_figure,'Units','centimeters','Position',[3 3 picture_width height_ratio*picture_width]);
 pos = get(main_figure,'Position');
@@ -150,17 +216,67 @@ set(main_figure,'PaperPositionMode','Auto','PaperUnits','centimeters','PaperSize
 hold on;
 sPlot =plot(t, S);
 iPlot = plot(t, I);
+rPlot = plot(t, R);
+%xlim([time(1), time(2)]);
+%xticks([time(1)+3, time(2)-1]);
+
+%xticklabels({string(forecast_date(1)), string(forecast_date(end))});
+
+
+real_data = table();
+
+
 %Setting up the plot for S(t)
 sPlot.LineStyle = "-";
 sPlot.LineWidth =2;
 SColorCode = [100, 136, 234]./255;
 sPlot.Color =SColorCode;
 
+
 %Setting up the plot for I(t)
 iPlot.LineStyle = '-';
 iplot.LineWidth =2;
 IColorCode = [0.9804, 0.7843, 0.5961];
 iPlot.Color=IColorCode;
+
+%Setting up the plot for R(t)
+rPlot.LineStyle = '-';
+rplot.LineWidth =2;
+RColorCode = [05, 253, 2]./255;
+rPlot.Color=RColorCode;
+
+
+
+
+
+
+
+
+grid on;
+
+
+%Variables for legend
+leg = {'S(t)', 'I(t)', 'R(t)'};
+
+    
+   
+
+
+
+title("SIR model", Interpreter='latex');
+
+xlabel('time $t$ (days)', Interpreter='latex');
+ylabel('percentage (\%)', Interpreter='latex');
+lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
+pos = lgd.Position;
+pos(4) = pos(4) *1.2;
+lgd.Position = pos;
+
+
+hold off;
+
+%subplot(2, 2, 2)
+hold on;
 
 %Setting up the plot for S'(t)
 sPrimePlot = plot(t(2:end), ds);
@@ -169,71 +285,89 @@ sPrimePlot.LineWidth =1;
 sPrimeColorCode = [111, 194, 118]./255;
 sPrimePlot.Color = sPrimeColorCode;
 
+
+
+
 %Setting up the plot for I'(t)
 iPrimePlot = plot(t(2:end), dI);
 iPrimePlot.LineStyle = "--";
 iPrimePlot.LineWidth = 1;
 IPrimeColorCode = [217, 107, 107]./255;
 iPrimePlot.Color = IPrimeColorCode;
+%leg = {'S\prime(t)', 'I\prime(t)'};
+%lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
+%pos = lgd.Position;
+%pos(4) = pos(4) *1.2;
+%lgd.Position = pos;
+
+hold off;
 
 
-if endemic_ratio <1
-    endemic_I =I(end);
-    endemic_t = t(end);
-    endemicEqPlot = plot(endemic_t, endemic_I);
-    set(endemicEqPlot, 'Marker', 'o');
-    endemicEqPlot.MarkerEdgeColor = [0.85 0.47 0.32];
+subplot(2, 1, 2)
+hold on;
+if isCovid
+ t_real = 1:length(cleaned_dates);
 
+ R_real = ((groupsummary(covid_data, "ObservationDate", "sum", "Recovered").sum_Recovered) + (groupsummary(covid_data, "ObservationDate", "sum", "Deaths").sum_Deaths)) /N;
+ I_real = (groupsummary(covid_data, "ObservationDate", "sum", "Confirmed").sum_Confirmed)/N;
 end
+S_real = 1 - I_real - R_real;
 
-
-
-
-grid on;
-
-
-if endemic_ratio <1
-    endemic_I =I(end);
-    endemic_t = t(end);
-    endemicEqPlot = plot(endemic_t, endemic_I);
-    set(endemicEqPlot, 'Marker', 'o');
-    endemicEqPlot.MarkerEdgeColor = [0.85 0.47 0.32];
-    endemicEqPlot.MarkerFaceColor = [0.1 0.25 0.89];
-
+t_real =t_real';
+real_data = addvars(real_data, t_real);
+real_data = addvars(real_data, S_real);
+real_data = addvars(real_data, I_real);
+real_data = addvars(real_data, R_real);
+if isCovid
+ observation_dates = cleaned_dates;
 end
+real_data = addvars(real_data, observation_dates);
+t_real = t_real';
 
-%Variables for legend
-if endemic_ratio <1
-    %Variables for legend
-    leg = {'S(t)', 'I(t)', 'S\prime(t)', 'I\prime(t)', 'I(t)\approx1-\frac{\gamma}{\beta}'};
-else
- leg = {'S(t)', 'I(t)', 'S\prime(t)', 'I\prime(t)'};
-end
+sPlot_real = plot(t_real, S_real);
+iPlot_real = plot(t_real, I_real);
+rPlot_real = plot(t_real, R_real);
 
-    
-   
+leg = {'Real S(t)', 'Real I(t)', 'Real R(t)'};
 
+%Setting a plot for real data of susceptible persons
 
+sPlot_real.LineStyle = "-";
+sPlot_real.LineWidth =2;
+sPlot_real.Color =SColorCode;
 
-title("SIS model", Interpreter='latex');
+iPlot_real.LineStyle = '-';
+iplot_real.LineWidth =2;
+iPlot_real.Color=IColorCode;
 
-xlabel('time $t$ (months)', Interpreter='latex');
-ylabel('percentage (\%)', Interpreter='latex');
+rPlot_real.LineStyle = '-';
+rplot_real.LineWidth =2;
+rPlot_real.Color=RColorCode;
 lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
-pos = lgd.Position;
-%pos(3) = pos(3) *1.2;
-pos(4) = pos(4) *1.2;
-lgd.Position = pos;
+
+
+
+
+
+
 
 
 
 hold off;
 
+%results_json=jsonencode(results_table);
+if isCovid
+ writetable(results_table, "results/covid/results.json", "WriteMode","overwrite");
+ writetable(dr_res, "results/covid/results_derivative.json", "WriteMode","overwrite");
+ writetable(real_data, "results/covid/actual_data.json", "WriteMode","overwrite");
+
+end
+
+
 %Defining a system of DEs
 function dSdt = odefun(t, A, beta, gamma)
- dSdt = zeros(3, 1);
+ dSdt = zeros(2, 1);
  dSdt(1) = (-beta*A(1)*A(2));
  dSdt(2) = (beta*A(1)*A(2)) - gamma*A(2);
- dSdt(3) = gamma * A(3)
 
 end
