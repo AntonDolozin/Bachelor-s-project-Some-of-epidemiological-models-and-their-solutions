@@ -1,3 +1,22 @@
-INFECTIONS = {'covid', 'ebola', 'influenza'};
+INFECTIONS = {'covid', 'ebola', 'influenza', 'hiv'};
 
-save("consts.mat")
+BETA_EBOLA = containers.Map;
+BETA_EBOLA('Liberia') = 0.2;
+BETA_EBOLA('Guinea') = 0.3;
+BETA_EBOLA('Sierra Leone') = 0.325;
+
+
+GAMMA_EBOLA = containers.Map;
+GAMMA_EBOLA('Liberia') =0.13;
+GAMMA_EBOLA('Guinea') =0.14;
+GAMMA_EBOLA('Sierra Leone') =0.14;
+
+N_EBOLA = containers.Map;
+N_EBOLA('Liberia') = 4.52*10^6;
+N_EBOLA('Guinea') = 11.47 * 10^6;
+N_EBOLA('Sierra Leone') = 7.14 * 10^6;
+
+
+
+
+save("consts.mat");

@@ -8,20 +8,37 @@ clear;
 close all;
 
 
-load("consts.mat", "INFECTIONS")
+load("consts.mat")
+
+
+msgbox("Available ")
 
 %Request the setting as a parameter
-
-%msgbox("Available datase")
-
-
 isCovid = false;
 isEbola = false;
 isInfluenza = false;
 
 infection = input("Enter an infection for SIR model :\n", "s");
 infection = lower(infection);
-assert(ismember(infection, INFECTIONS))
+assert(ismember(infection, INFECTIONS));
+
+historical = false;
+
+
+while true
+    historical_ans = false
+    res = input("Enter 'yes' if you want to use historical parameters for simulation, no if otherwise: \n", "s");
+    res = lower(res);
+    if strcmp(res, 'yes')
+        historical = true;
+        break;
+    elseif strcmp(res, 'no')
+        break;
+    else
+        msgbox("Invalid answer. Enter 'yes' or 'no'.");
+    end
+
+end
 
 
 
@@ -37,9 +54,14 @@ elseif strcmp(infection, 'influenza')
 end
 
 if isEbola
-    acceptable_countires = {'Liberia', 'Guinea', 'Sierra Leone'}
+
+    %Filtering out the countries. Real constants beta and gamma are
+    %available only for Liberia, Guinea ans Sierra Leone.
+    acceptable_countires = {'Liberia', 'Guinea', 'Sierra Leone'};
    % ebola_data = readtable("data/ebola/ebola-sierra-leone-inf.csv");
    ebola_data = readtable("data/ebola/ebola_2014_2016_clean.csv");
+   idxs = ismember(ebola_data.Country, acceptable_countires);
+   ebola_data =ebola_data(idxs, :);
   
 
 elseif isCovid
@@ -59,6 +81,7 @@ if isCovid
 
 %Getting the country from the user. For covid dataset specifically:
  country = input("Enter the country for modelling: \n", "s");
+ country(1) = upper(country(1));
  assert(ismember({country}, countries), "Enter a valid country.");
 
 %Removing all of the rows from dataset that do not belong to a given
@@ -74,9 +97,10 @@ if isCovid
  covid_data=covid_data(mask, :);
 
 
-
- gamma_used = covid_data_gamma.Gamma;
- beta_used = covid_data_gamma.RecentBeta;
+if historical
+  gamma_used = covid_data_gamma.Gamma;
+  beta_used = covid_data_gamma.RecentBeta;
+end
  %beta_used = 0.0017
  N = covid_data_gamma.TotalPopulation;
 elseif isEbola
@@ -84,6 +108,7 @@ elseif isEbola
 
     countries = unique(ebola_data.Country);
     country = input("Enter the country for modelling: \n", "s");
+    country(1) = upper(country(1));
     assert(ismember({country}, countries), "Enter a valid country.");
     mask= strcmp(ebola_data.Country, country);
     ebola_data=ebola_data(mask, :)
@@ -122,8 +147,18 @@ time_span = input('Enter a timespan (two values): \n', 's');
 time = zeros(2, 1);
 tmp = sscanf(time_span, '%f,%f');
 
+%beta_used = sscanf(b, '%f');
+%g_converted = sscanf(g, '%f');
+
+%Validating values from user
+%assert((0<b_converted)&&(b_converted<1), 'Beta must be between 0 and 1.');
+%assert((0<g_converted) &&(g_converted)<1, 'Gamma must be between 0 and 1.');
+%assert((0<y0(1)) &&(y0(1)<1), 'Initial condition must be between 0 and 1.');
+
+
 time(1) = tmp(1);
 time(2) = tmp(2);
+assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
 if isCovid
  cleaned_dates = unique(covid_data.ObservationDate);
  starting_date = cleaned_dates(time(1));
@@ -131,23 +166,39 @@ if isCovid
  R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
  I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
 elseif isEbola
+    N = N_EBOLA(country);
+    beta_used = BETA_EBOLA(country);
+    gamma_used = GAMMA_EBOLA(country);
     cleaned_dates = unique(ebola_data.Date);
+    starting_date= cleaned_dates(time(1));
+    S0 = (N - sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)))/N;
+    reverse_gamma = ceil(1/gamma_used);
+    if time(1) <=reverse_gamma
+        %The data on removed patients was not updated regularly.
+        %So, the best one can do is to treat cumulative deaths as R0 at
+        %early dates.
+
+        %Else, R can be approximated as R(t) = C(t-tau), where tau =1/gamma
+        %and C(t) - cumulative cases.
+
+        R0 = sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(ebola_data.Date==starting_date))/N;
+    else
+        previous_date = starting_date - days(reverse_gamma);
+        R0 = (sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date))) -sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==(previous_date))))/N;
+    end
+    I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)) - R0)/N;
+
+
+
+
 
 end
-
-S0 = 1- I0 - R0;
+if isCovid
+ S0 = 1- I0 - R0;
+end
 y0= zeros(2, 1);
 y0(1) = S0;
 y0(2) = I0;
-
-%b_converted = sscanf(b, '%f');
-%g_converted = sscanf(g, '%f');
-
-%Validating values from user
-%assert((0<b_converted)&&(b_converted<1), 'Beta must be between 0 and 1.');
-%assert((0<g_converted) &&(g_converted)<1, 'Gamma must be between 0 and 1.');
-%assert((0<y0(1)) &&(y0(1)<1), 'Initial condition must be between 0 and 1.');
-assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
 
 %Usually, ode45 is using for solving the systems of differential equations
 [t, y] = ode45(@(t, A, beta, gamma)odefun(t, A, beta_used, gamma_used), time, y0);
@@ -232,18 +283,19 @@ sPlot.LineWidth =2;
 SColorCode = [100, 136, 234]./255;
 sPlot.Color =SColorCode;
 
-
 %Setting up the plot for I(t)
 iPlot.LineStyle = '-';
 iplot.LineWidth =2;
 IColorCode = [0.9804, 0.7843, 0.5961];
 iPlot.Color=IColorCode;
+iPlot.Marker = '*';
 
 %Setting up the plot for R(t)
 rPlot.LineStyle = '-';
 rplot.LineWidth =2;
 RColorCode = [05, 253, 2]./255;
 rPlot.Color=RColorCode;
+rPlot.Marker = "+";
 
 
 
@@ -304,13 +356,24 @@ hold off;
 
 
 subplot(2, 1, 2)
+xlabel('time $t$ (days)', Interpreter='latex');
+ylabel('percentage (\%)', Interpreter='latex');
 hold on;
 if isCovid
  t_real = 1:length(cleaned_dates);
 
  R_real = ((groupsummary(covid_data, "ObservationDate", "sum", "Recovered").sum_Recovered) + (groupsummary(covid_data, "ObservationDate", "sum", "Deaths").sum_Deaths)) /N;
  I_real = (groupsummary(covid_data, "ObservationDate", "sum", "Confirmed").sum_Confirmed)/N;
+elseif isEbola
+     t_real = 1:length(cleaned_dates);
+     R_real(1:reverse_gamma, :) = (ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(1:reverse_gamma))/N;
+     idxs =reverse_gamma+1:length(cleaned_dates);
+     R_real(reverse_gamma+1:length(cleaned_dates), :) =((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs)) -ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs-reverse_gamma))/N;
+
+     I_real = (groupsummary(ebola_data, "Date","sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases - R_real)/N;
+
 end
+
 S_real = 1 - I_real - R_real;
 
 t_real =t_real';
@@ -318,31 +381,22 @@ real_data = addvars(real_data, t_real);
 real_data = addvars(real_data, S_real);
 real_data = addvars(real_data, I_real);
 real_data = addvars(real_data, R_real);
-if isCovid
- observation_dates = cleaned_dates;
-end
+observation_dates = cleaned_dates;
 real_data = addvars(real_data, observation_dates);
 t_real = t_real';
 
-sPlot_real = plot(t_real, S_real);
-iPlot_real = plot(t_real, I_real);
-rPlot_real = plot(t_real, R_real);
+sPlot_real = scatter(t_real, S_real);
+iPlot_real = scatter(t_real, I_real);
+rPlot_real = scatter(t_real, R_real);
 
-leg = {'Real S(t)', 'Real I(t)', 'Real R(t)'};
+leg = {'Real S', 'Real I', 'Real R'};
 
 %Setting a plot for real data of susceptible persons
+%sPlot_real.Color =SColorCode;
 
-sPlot_real.LineStyle = "-";
-sPlot_real.LineWidth =2;
-sPlot_real.Color =SColorCode;
+%iPlot_real.Color=IColorCode;
 
-iPlot_real.LineStyle = '-';
-iplot_real.LineWidth =2;
-iPlot_real.Color=IColorCode;
-
-rPlot_real.LineStyle = '-';
-rplot_real.LineWidth =2;
-rPlot_real.Color=RColorCode;
+%rPlot_real.Color=RColorCode;
 lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
 
 
@@ -357,9 +411,14 @@ hold off;
 
 %results_json=jsonencode(results_table);
 if isCovid
- writetable(results_table, "results/covid/results.json", "WriteMode","overwrite");
- writetable(dr_res, "results/covid/results_derivative.json", "WriteMode","overwrite");
- writetable(real_data, "results/covid/actual_data.json", "WriteMode","overwrite");
+ writetable(results_table, "results/covid/results.json");
+ writetable(dr_res, "results/covid/results_derivative.json");
+ writetable(real_data, "results/covid/actual_data.json");
+elseif isEbola
+    writetable(results_table, "results/ebola/results.json");
+    writetable(dr_res, "results/ebola/results_derivative.json");
+    writetable(real_data, "results/ebola/actual_data.json");
+
 
 end
 
