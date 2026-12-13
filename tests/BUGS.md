@@ -1,6 +1,6 @@
 # Bug list (tester)
 
-Status of every item is written next to it. Possible values: Open, In progress, Fixed.
+Status of every item is written next to it. Possible values: Open, In progress, Fixed, Closed (not a bug).
 Method: code reading of `sir/src/main.m`, Python checks of the datasets in `sir/src/data` and of the saved files in `sir/src/results`. The SIR script itself has not been run in MATLAB yet, so every item should be reproduced by the author of the code before fixing.
 
 Automated tests for the solvers are in `tests/run_tests.m` (`solveSIS`, `solveSIR`).
@@ -31,15 +31,23 @@ Mathematics of the SIR system itself is correct: S+I+R = 1 holds to ~1e-16 in al
 
 ### BUG-04 Country names differ between datasets
 - Status: **Open**
-- 36 countries from `paramsWeekly.csv` are not found in `covid_19_data.csv` (e.g. `Costa_Rica`, `Czechia`, `Bosnia_and_Herzegovina`, `Burkina_Faso`, `Cabo_Verde`, `El_Salvador`, `Dominican_Republic`).
+- 36 countries from `paramsWeekly.csv` are not found in `covid_19_data.csv` (e.g. `Costa_Rica`, `Bosnia_and_Herzegovina`, `Burkina_Faso`, `El_Salvador`).
 - The `assert(ismember(...))` accepts the country (it is in `paramsWeekly`), but then `covid_data` is filtered to zero rows.
+- 30 of the 36 names match after replacing `_` with a space. The other 6 need a manual mapping (checked against `covid_19_data.csv`):
+  - `Czechia` -> `Czech Republic`
+  - `Korea,_South` -> `South Korea`
+  - `Taiwan#` -> `Taiwan`
+  - `Cote_d'Ivoire` -> `Ivory Coast`
+  - `United_Kingdom` -> `UK`
+  - `Western_Sahara` -> not present in `covid_19_data.csv`
 - Expected: one normalised name mapping used by all datasets.
 
-### BUG-05 Ebola: duplicated rows (country, date)
+### BUG-05 Ebola: two different records for the same (country, date)
 - Status: **Open**
-- File: `sir/src/data/ebola/ebola_2014_2016_clean.csv`: 106 duplicated pairs (country, date) for Guinea, Liberia, Sierra Leone.
-- The code sums by date, so duplicated rows double the number of cases.
-- Expected: remove duplicates when loading data (or in the dataset).
+- File: `sir/src/data/ebola/ebola_2014_2016_clean.csv`: 106 pairs (country, date) for Guinea, Liberia, Sierra Leone appear twice, with different values (the rows are not identical).
+- Example: Liberia, 2015-07-03 has 10666 cases / 4806 deaths and also 40 cases / 5 deaths. The big row looks like the cumulative total, the small one like a different kind of record (to be clarified with the author of the dataset).
+- The code sums all rows of a date, so the small extra values are added to the cumulative total.
+- Expected: decide which row is the real cumulative value (e.g. the maximum per country and date) and drop the others when loading the data.
 
 ### BUG-06 Wrong units in `I_real` (Ebola, SARS)
 - Status: **Open**
@@ -48,11 +56,17 @@ Mathematics of the SIR system itself is correct: S+I+R = 1 holds to ~1e-16 in al
 - Expected: subtract counts from counts, divide by `N` once.
 
 ### BUG-07 Model and data differ by orders of magnitude
-- Status: **Open**
-- Saved results: peak of I(t) in the model vs maximum in real data
+- Status: **Closed - not a bug (modelling limitation, explained by the author of the code)**
+- Observation: in the saved results the peak of I(t) in the model differs from the real data
   - COVID 0.59 vs 0.006; Ebola 0.07 vs 0.002; SARS 0.57 vs ~4e-8.
-- SARS: S(t) falls to 0.22, which is not realistic.
-- Part of the COVID forecast is beyond the data (data end 2021-05-29), but the gap needs analysis by the maths part of the team (parameters beta/gamma, normalisation by N, meaning of I0).
+- Explanation from the author: the model uses constant beta and gamma.
+  - COVID: `historical` mode takes beta from late May 2021 even for an early start date, so I(t) grows faster than in reality. Using beta from the first days would be inaccurate as well.
+  - SARS: beta and gamma come from Vancouver hospitals; the result shows the course of the epidemic without any measures (no isolation of patients).
+  - Ebola: beta dropped sharply during the epidemic, so a static beta gives a very different curve.
+- Follow-up (documentation, not code):
+  - state this limitation in the report and in the README (the model with static parameters shows "what would happen without measures", it is not a forecast);
+  - optional improvement for the maths part: `paramsWeekly.csv` already contains weekly beta for COVID, which is loaded but not used for the simulation.
+- Note: the explanation does not cover the units problem in `I_real` and `R_real = 0` for SARS, that stays in BUG-06.
 
 ## Inherited from the old SIS skeleton (already fixed in `sis/src/main.m`)
 
