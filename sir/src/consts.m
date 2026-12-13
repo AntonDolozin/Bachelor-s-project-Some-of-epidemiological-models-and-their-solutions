@@ -1,5 +1,7 @@
 INFECTIONS = {'covid', 'ebola', 'influenza', 'hiv'};
 
+
+
 BETA_EBOLA = containers.Map;
 BETA_EBOLA('Liberia') = 0.2;
 BETA_EBOLA('Guinea') = 0.3;
@@ -15,7 +17,7 @@ N_EBOLA = containers.Map;
 N_EBOLA('Liberia') = 4.52*10^6;
 N_EBOLA('Guinea') = 11.47 * 10^6;
 N_EBOLA('Sierra Leone') = 7.14 * 10^6;
-
+ACCEPTABLE_COUNTRIES_EBOLA = {'Liberia', 'Guinea', 'Sierra Leone'};
 
 
 

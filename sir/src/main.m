@@ -11,7 +11,7 @@ close all;
 load("consts.mat")
 
 
-msgbox("Available ")
+msgbox("Datasets ")
 
 %Request the setting as a parameter
 isCovid = false;
@@ -26,7 +26,6 @@ historical = false;
 
 
 while true
-    historical_ans = false
     res = input("Enter 'yes' if you want to use historical parameters for simulation, no if otherwise: \n", "s");
     res = lower(res);
     if strcmp(res, 'yes')
@@ -57,10 +56,9 @@ if isEbola
 
     %Filtering out the countries. Real constants beta and gamma are
     %available only for Liberia, Guinea ans Sierra Leone.
-    acceptable_countires = {'Liberia', 'Guinea', 'Sierra Leone'};
-   % ebola_data = readtable("data/ebola/ebola-sierra-leone-inf.csv");
+ 
    ebola_data = readtable("data/ebola/ebola_2014_2016_clean.csv");
-   idxs = ismember(ebola_data.Country, acceptable_countires);
+   idxs = ismember(ebola_data.Country, ACCEPTABLE_COUNTRIES_EBOLA);
    ebola_data =ebola_data(idxs, :);
   
 
@@ -102,7 +100,8 @@ if historical
   beta_used = covid_data_gamma.RecentBeta;
 end
  %beta_used = 0.0017
- N = covid_data_gamma.TotalPopulation;
+  N = covid_data_gamma.TotalPopulation;
+
 elseif isEbola
 
 
@@ -111,7 +110,8 @@ elseif isEbola
     country(1) = upper(country(1));
     assert(ismember({country}, countries), "Enter a valid country.");
     mask= strcmp(ebola_data.Country, country);
-    ebola_data=ebola_data(mask, :)
+    ebola_data=ebola_data(mask, :);
+     N = N_EBOLA(country);
 end
 
 
@@ -141,39 +141,54 @@ time_span = input('Enter a timespan (two values): \n', 's');
 %Functionality from the SIS model. This demo uses real data for gamma, beta
 %and initial conditions.
 
-%b = input('Enter beta parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
-%g = input('Enter gamma parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
-%I0 = input('Enter initial condition for function of infected I(t) (between 0 and 1): \n', 's');
+if ~historical
+ b = input('Enter beta parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
+ g = input('Enter gamma parameter for system of differential equations: (Nonzero, within [0,1] interval) \n', 's');
+ I0 = input('Enter initial condition for function of infected I(t) (between 0 and 1): \n', 's');
+ S0 = input('Enter initial condition for function of susceptible S(t) (between 0 and 1): \n', 's');
+ I0  = sscanf(I0, '%f');
+ assert(isscalar(I0), 'Initial condition must be a single number.');
+ assert((0<I0) &&(I0<=1), 'Initial condition must be between 0 and 1.');
+ S0 = sscanf(S0, '%f');
+ assert(isscalar(S0), 'Initial condition must be a single number.');
+ assert((0<S0) &&(S0<=1), 'Initial condition must be between 0 and 1.');
+ beta_used = sscanf(b, '%f');
+ assert(isscalar(beta_used), 'Beta must be a single number.');
+ assert((0<beta_used)&&(beta_used<1), 'Beta must be between 0 and 1.');
+ gamma_used = sscanf(g, '%f');
+ assert(isscalar(gamma_used), 'Beta must be a single number.');
+ assert((0<gamma_used) &&(gamma_used<1), 'Gamma must be between 0 and 1.');
+end
+ 
 time = zeros(2, 1);
 tmp = sscanf(time_span, '%f,%f');
 
-%beta_used = sscanf(b, '%f');
-%g_converted = sscanf(g, '%f');
-
-%Validating values from user
-%assert((0<b_converted)&&(b_converted<1), 'Beta must be between 0 and 1.');
-%assert((0<g_converted) &&(g_converted)<1, 'Gamma must be between 0 and 1.');
-%assert((0<y0(1)) &&(y0(1)<1), 'Initial condition must be between 0 and 1.');
 
 
 time(1) = tmp(1);
 time(2) = tmp(2);
 assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
-if isCovid
- cleaned_dates = unique(covid_data.ObservationDate);
- starting_date = cleaned_dates(time(1));
 
- R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
- I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
+if isCovid
+  cleaned_dates = unique(covid_data.ObservationDate);
 elseif isEbola
-    N = N_EBOLA(country);
-    beta_used = BETA_EBOLA(country);
-    gamma_used = GAMMA_EBOLA(country);
-    cleaned_dates = unique(ebola_data.Date);
-    starting_date= cleaned_dates(time(1));
-    S0 = (N - sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)))/N;
-    reverse_gamma = ceil(1/gamma_used);
-    if time(1) <=reverse_gamma
+     cleaned_dates = unique(ebola_data.Date);
+end
+
+if historical
+ if isCovid
+  starting_date = cleaned_dates(time(1));
+
+  R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
+  I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
+  S0 = 1- I0 - R0;
+ elseif isEbola
+     beta_used = BETA_EBOLA(country);
+     gamma_used = GAMMA_EBOLA(country);
+     starting_date= cleaned_dates(time(1));
+     S0 = (N - sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)))/N;
+     reverse_gamma = ceil(1/gamma_used);
+     if time(1) <=reverse_gamma
         %The data on removed patients was not updated regularly.
         %So, the best one can do is to treat cumulative deaths as R0 at
         %early dates.
@@ -181,20 +196,18 @@ elseif isEbola
         %Else, R can be approximated as R(t) = C(t-tau), where tau =1/gamma
         %and C(t) - cumulative cases.
 
-        R0 = sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(ebola_data.Date==starting_date))/N;
-    else
-        previous_date = starting_date - days(reverse_gamma);
-        R0 = (sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date))) -sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==(previous_date))))/N;
-    end
-    I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)) - R0)/N;
+         R0 = sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(ebola_data.Date==starting_date))/N;
+     else
+         previous_date = starting_date - days(reverse_gamma);
+         R0 = (sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date))) -sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==(previous_date))))/N;
+     end
+     I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)) - R0)/N;
 
 
 
 
 
-end
-if isCovid
- S0 = 1- I0 - R0;
+ end
 end
 y0= zeros(2, 1);
 y0(1) = S0;
@@ -233,7 +246,7 @@ t=t_temp;
 
 
 %Adding respective columns with results to table
-if isCovid
+if historical
  step = (time(2)-time(1))/length(t);
  forecast_date = starting_date + days(1:step:(time(2)-time(1)));
  forecast_date = forecast_date';
@@ -312,10 +325,7 @@ leg = {'S(t)', 'I(t)', 'R(t)'};
 
     
    
-
-
-
-title("SIR model", Interpreter='latex');
+title("SIR model :", Interpreter='latex');
 
 xlabel('time $t$ (days)', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
@@ -356,7 +366,7 @@ hold off;
 
 
 subplot(2, 1, 2)
-xlabel('time $t$ (days)', Interpreter='latex');
+xlabel('date', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
 hold on;
 if isCovid
@@ -368,7 +378,7 @@ elseif isEbola
      t_real = 1:length(cleaned_dates);
      R_real(1:reverse_gamma, :) = (ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(1:reverse_gamma))/N;
      idxs =reverse_gamma+1:length(cleaned_dates);
-     R_real(reverse_gamma+1:length(cleaned_dates), :) =((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs)) -ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs-reverse_gamma))/N;
+     R_real(reverse_gamma+1:length(cleaned_dates), :) =(groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs) -groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs-reverse_gamma))/N;
 
      I_real = (groupsummary(ebola_data, "Date","sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases - R_real)/N;
 
@@ -385,18 +395,17 @@ observation_dates = cleaned_dates;
 real_data = addvars(real_data, observation_dates);
 t_real = t_real';
 
-sPlot_real = scatter(t_real, S_real);
-iPlot_real = scatter(t_real, I_real);
-rPlot_real = scatter(t_real, R_real);
+iPlot_real = plot(cleaned_dates, I_real, '*');
+rPlot_real = plot(cleaned_dates, R_real, '^');
 
-leg = {'Real S', 'Real I', 'Real R'};
+leg = {'Real I', 'Real R'};
 
-%Setting a plot for real data of susceptible persons
-%sPlot_real.Color =SColorCode;
+iPlot_real.Color=[240, 128, 128]./255;
 
-%iPlot_real.Color=IColorCode;
+rPlot_real.Color=[178, 243, 243]./255;
 
-%rPlot_real.Color=RColorCode;
+%xticks([t_real(1), t_real(end)]);
+%xticklabels([string(cleaned_dates(1)), string(cleaned_dates(end))]);
 lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
 
 

@@ -85,7 +85,7 @@ All notable changes to this project will be documented here.
  
 
 
-##[2026-8] - 2026-11-19
+##[2026-9] - 2026-11-19
 #Fixed
 -sis/src/main.m
  -Typo in variable name (`iplot` -> `iPlot`): line width of I(t) is now applied.
@@ -95,4 +95,20 @@ All notable changes to this project will be documented here.
 #Added
 -sis/src/main.m
  -Horizontal line at the theoretical endemic equilibrium I* = 1 - gamma/beta (the existing marker at the last point was left as it was).
+
+
+##[2026-10] - 2026-12-10/11
+#Changed
+ -sir/src/main.m
+   -Started the work on SIR model. 
+
+
+##[2026-11] - 2026-12-11/12
+ 
+
+
+
+
+
+
 
