@@ -239,18 +239,14 @@ y0= zeros(2, 1);
 y0(1) = S0;
 y0(2) = I0;
 
-%Usually, ode45 is using for solving the systems of differential equations
-[t, y] = ode45(@(t, A, beta, gamma)odefun(t, A, beta_used, gamma_used), time, y0);
+
+%Refactoring
+[t, S, I, R] = solveSIR(beta_used, gamma_used, S0, I0, time);
 
 
-
-%Extracting the values of each function
-S = y(:, 1);
-I = y(:, 2);
 %Function for recovered or dead R(t) can be calculated much more simply:
 %R(t) = 1 - S(t) - I(t);
 %For illustrative purposes, R(t) is calculated numerically
-R = 1- S - I;
 
 ds = diff(S)./diff(t);
 dI = diff(I)./diff(t);
@@ -274,8 +270,7 @@ t=t_temp;
 %Adding respective columns with results to table
 if historical
  step = (time(2)-time(1))/length(t);
- forecast_date = starting_date + days(1:step:(time(2)-time(1)));
- forecast_date = forecast_date';
+ forecast_date = starting_date + days(t-t(1));
  results_table = addvars(results_table, forecast_date);
  forecast_date_temp = forecast_date;
  forecast_date = forecast_date(2:end);
@@ -459,27 +454,29 @@ lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interprete
 
 hold off;
 
+params_table = table();
+params_table = addvars(params_table,I_max);
+gamma_div_beta = gamma_used/beta_used;
+params_table = addvars(params_table, gamma_div_beta);
+S_at_peak = S(max_idx);
+params_table = addvars(params_table, S_at_peak);
+
+
 if isCovid
  writetable(results_table, "results/covid/results.json");
  writetable(dr_res, "results/covid/results_derivative.json");
  writetable(real_data, "results/covid/actual_data.json");
+ writetable(params_table, "results/covid/params.json")
 elseif isEbola
     writetable(results_table, "results/ebola/results.json");
     writetable(dr_res, "results/ebola/results_derivative.json");
     writetable(real_data, "results/ebola/actual_data.json");
+    writetable(params_table, "results/ebola/params.json")
 elseif isSars
     writetable(results_table, "results/sars/results.json");
     writetable(dr_res, "results/sars/results_derivative.json");
     writetable(real_data, "results/sars/actual_data.json");
+    writetable(params_table, "results/sars/params.json")
 
-
-end
-
-
-%Defining a system of DEs
-function dSdt = odefun(t, A, beta, gamma)
- dSdt = zeros(2, 1);
- dSdt(1) = (-beta*A(1)*A(2));
- dSdt(2) = (beta*A(1)*A(2)) - gamma*A(2);
 
 end

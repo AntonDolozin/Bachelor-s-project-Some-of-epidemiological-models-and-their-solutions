@@ -60,24 +60,16 @@ assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper
 endemic_ratio = g_converted/b_converted;
 
 %Usually, ode45 is using for solving the systems of differential equations
-[t, y] = ode45(@(t, A, beta, gamma)odefun(t, A, b_converted, g_converted), time, y0);
+[t,S, I] = solveSIS(b_converted, g_converted, tmp_I0, time);
 
 
 
 %Extracting the values of each function
-S = y(:, 1);
-I = y(:, 2);
 
 ds = diff(S)./diff(t);
 dI = diff(I)./diff(t);
 
 
-
-%equilib_t = find(S==I, 1)
-%equilib_exists = isempty(equilib_t)
-%if equilib_exists == 0
- %equilib_val = interp1(t, S, equilib_t);
-%end
 
 
 
@@ -188,14 +180,7 @@ lgd.Position = pos;
 
 
 hold off;
-results_table
 
-%Defining a system of DEs
-function dSdt = odefun(t, A, beta, gamma)
- dSdt = zeros(2, 1);
- dSdt(1) = (-beta*A(1)*A(2)) + gamma*A(2);
- dSdt(2) = (beta*A(1)*A(2)) - gamma*A(2);
-end
 
 
 
