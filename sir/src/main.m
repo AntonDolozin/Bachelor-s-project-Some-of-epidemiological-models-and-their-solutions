@@ -11,12 +11,11 @@ close all;
 load("consts.mat")
 
 
-msgbox("Datasets ")
-
 %Request the setting as a parameter
 isCovid = false;
 isEbola = false;
-isInfluenza = false;
+isSars = false;
+isHiv = false;
 
 infection = input("Enter an infection for SIR model :\n", "s");
 infection = lower(infection);
@@ -48,8 +47,8 @@ if strcmp(infection, 'ebola')
     isEbola = true;
 elseif strcmp(infection, 'covid')
     isCovid = true;
-elseif strcmp(infection, 'influenza')
-    isInfluenza =true;
+elseif strcmp(infection, 'sars')
+    isSars =true;
 end
 
 if isEbola
@@ -66,7 +65,11 @@ elseif isCovid
     covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
     covid_data_gamma = readtable("data/covid/params.csv");
     covid_data = readtable("data/covid/covid_19_data.csv");
+elseif isSars
+    sars_data = readtable("data/sars/sars_2003_complete_dataset_clean.csv");
+    pop_data = readtable("data/population/pop.csv");
 end
+
 
 
 
@@ -112,7 +115,23 @@ elseif isEbola
     mask= strcmp(ebola_data.Country, country);
     ebola_data=ebola_data(mask, :);
      N = N_EBOLA(country);
+
+    
+elseif isSars
+    countries = unique(sars_data.Country);
+    country = input("Enter the country for modelling: \n", "s");
+    country(1) = upper(country(1));
+    assert(ismember({country}, countries), "Enter a valid country.");
+    mask= strcmp(sars_data.Country, country);
+    sars_data=sars_data(mask, :);
+
+    %Population from 2003 census data. The table have not been normalized
+    %yet, that is why it has such an esoteric name.
+
+    pop_data = pop_data(string(pop_data.Var1) == country, :);
+    N = pop_data.Var48;
 end
+
 
 
 
@@ -173,6 +192,9 @@ if isCovid
   cleaned_dates = unique(covid_data.ObservationDate);
 elseif isEbola
      cleaned_dates = unique(ebola_data.Date);
+elseif isSars
+    cleaned_dates = unique(sars_data.Date);
+        
 end
 
 if historical
@@ -182,6 +204,14 @@ if historical
   R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
   I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
   S0 = 1- I0 - R0;
+ elseif isSars
+     starting_date = cleaned_dates(time(1));
+     R0 = (sars_data.NumberRecovered(sars_data.Date == starting_date) + sars_data.NumberOfDeaths(sars_data.Date==starting_date));
+     S0 = (N - sars_data.CumulativeNumberOfCase_s_(time(1)))/N;
+     I0 = (sars_data.CumulativeNumberOfCase_s_(time(1))-R0)/N;
+     beta_used = BETA_SARS;
+     gamma_used= GAMMA_SARS;
+
  elseif isEbola
      beta_used = BETA_EBOLA(country);
      gamma_used = GAMMA_EBOLA(country);
@@ -202,12 +232,8 @@ if historical
          R0 = (sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date))) -sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==(previous_date))))/N;
      end
      I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)) - R0)/N;
-
-
-
-
-
  end
+
 end
 y0= zeros(2, 1);
 y0(1) = S0;
@@ -281,10 +307,6 @@ hold on;
 sPlot =plot(t, S);
 iPlot = plot(t, I);
 rPlot = plot(t, R);
-%xlim([time(1), time(2)]);
-%xticks([time(1)+3, time(2)-1]);
-
-%xticklabels({string(forecast_date(1)), string(forecast_date(end))});
 
 
 real_data = table();
@@ -381,8 +403,14 @@ elseif isEbola
      R_real(reverse_gamma+1:length(cleaned_dates), :) =(groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs) -groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs-reverse_gamma))/N;
 
      I_real = (groupsummary(ebola_data, "Date","sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases - R_real)/N;
+elseif isSars
+     t_real = 1:length(cleaned_dates);
+     R_real = (sars_data.NumberOfDeaths + sars_data.NumberRecovered)/N;
+     I_real = (sars_data.CumulativeNumberOfCase_s_ - R_real)/N;
+
 
 end
+
 
 S_real = 1 - I_real - R_real;
 
@@ -427,6 +455,10 @@ elseif isEbola
     writetable(results_table, "results/ebola/results.json");
     writetable(dr_res, "results/ebola/results_derivative.json");
     writetable(real_data, "results/ebola/actual_data.json");
+elseif isSars
+    writetable(results_table, "results/sars/results.json");
+    writetable(dr_res, "results/sars/results_derivative.json");
+    writetable(real_data, "results/sars/actual_data.json");
 
 
 end

@@ -1,4 +1,4 @@
-INFECTIONS = {'covid', 'ebola', 'influenza', 'hiv'};
+INFECTIONS = {'covid', 'ebola', 'sars',};
 
 
 
@@ -18,6 +18,10 @@ N_EBOLA('Liberia') = 4.52*10^6;
 N_EBOLA('Guinea') = 11.47 * 10^6;
 N_EBOLA('Sierra Leone') = 7.14 * 10^6;
 ACCEPTABLE_COUNTRIES_EBOLA = {'Liberia', 'Guinea', 'Sierra Leone'};
+
+
+BETA_SARS = 0.25;
+GAMMA_SARS = 0.0352;
 
 
 
