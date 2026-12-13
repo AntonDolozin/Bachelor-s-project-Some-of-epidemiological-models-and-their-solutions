@@ -290,6 +290,17 @@ results_table = addvars(results_table, I);
 results_table = addvars(results_table, R);
 
 
+%I(t) peaks when S(t) = gamma/beta.
+%Since the system of ODEs is solved numerically, S might take a value not exactly gamma/beta, but one close
+%to it.
+
+[I_max, max_idx] = max(I);
+
+
+
+
+
+
 
 %Opening figure for plots 
 main_figure =figure;
@@ -307,6 +318,9 @@ hold on;
 sPlot =plot(t, S);
 iPlot = plot(t, I);
 rPlot = plot(t, R);
+
+MaxPlot = plot(t(max_idx), I_max,  's', 'MarkerSize', 4, 'MarkerFaceColor', 'magenta');
+
 
 
 real_data = table();
@@ -343,11 +357,11 @@ grid on;
 
 
 %Variables for legend
-leg = {'S(t)', 'I(t)', 'R(t)'};
+leg = {'S(t)', 'I(t)', 'R(t)', 'I$_{max}$'};
 
     
    
-title("SIR model :", Interpreter='latex');
+title("SIR model:", Interpreter='latex');
 
 xlabel('time $t$ (days)', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
@@ -368,6 +382,8 @@ sPrimePlot.LineStyle ="--";
 sPrimePlot.LineWidth =1;
 sPrimeColorCode = [111, 194, 118]./255;
 sPrimePlot.Color = sPrimeColorCode;
+
+
 
 
 
@@ -432,10 +448,7 @@ iPlot_real.Color=[240, 128, 128]./255;
 
 rPlot_real.Color=[178, 243, 243]./255;
 
-%xticks([t_real(1), t_real(end)]);
-%xticklabels([string(cleaned_dates(1)), string(cleaned_dates(end))]);
 lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
-
 
 
 
@@ -446,7 +459,6 @@ lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interprete
 
 hold off;
 
-%results_json=jsonencode(results_table);
 if isCovid
  writetable(results_table, "results/covid/results.json");
  writetable(dr_res, "results/covid/results_derivative.json");
