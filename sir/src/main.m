@@ -202,7 +202,7 @@ if historical
   starting_date = cleaned_dates(time(1));
 
   R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
-  I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N;
+  I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date) -R0)/N;
   S0 = 1- I0 - R0;
  elseif isSars
      starting_date = cleaned_dates(time(1));
@@ -406,18 +406,18 @@ if isCovid
  t_real = 1:length(cleaned_dates);
 
  R_real = ((groupsummary(covid_data, "ObservationDate", "sum", "Recovered").sum_Recovered) + (groupsummary(covid_data, "ObservationDate", "sum", "Deaths").sum_Deaths)) /N;
- I_real = (groupsummary(covid_data, "ObservationDate", "sum", "Confirmed").sum_Confirmed)/N;
+ I_real = (groupsummary(covid_data, "ObservationDate", "sum", "Confirmed").sum_Confirmed)/N -R_real;
 elseif isEbola
      t_real = 1:length(cleaned_dates);
      R_real(1:reverse_gamma, :) = (ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedDeaths(1:reverse_gamma))/N;
      idxs =reverse_gamma+1:length(cleaned_dates);
      R_real(reverse_gamma+1:length(cleaned_dates), :) =(groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs) -groupsummary(ebola_data, "Date", "sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(idxs-reverse_gamma))/N;
 
-     I_real = (groupsummary(ebola_data, "Date","sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases - R_real)/N;
+     I_real = (groupsummary(ebola_data, "Date","sum", "CumulativeNo_OfConfirmed_ProbableAndSuspectedCases").sum_CumulativeNo_OfConfirmed_ProbableAndSuspectedCases)/N - R_real;
 elseif isSars
      t_real = 1:length(cleaned_dates);
      R_real = (sars_data.NumberOfDeaths + sars_data.NumberRecovered)/N;
-     I_real = (sars_data.CumulativeNumberOfCase_s_ - R_real)/N;
+     I_real = (sars_data.CumulativeNumberOfCase_s_ /N) - R_real;
 
 
 end
