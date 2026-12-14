@@ -48,7 +48,7 @@ function checkOpenUnit(x, name)
 end
 
 function checkHalfOpenUnit(x, name)
-    if ~isnumeric(x) || ~isscalar(x) || ~isfinite(x) || ~(0 < x && x <= 1)
+    if ~isnumeric(x) || ~isscalar(x) || ~isfinite(x) || ~(0 <= x && x <= 1)
         error('SIR:invalidInput', '%s must be a single number in (0, 1].', name);
     end
 end

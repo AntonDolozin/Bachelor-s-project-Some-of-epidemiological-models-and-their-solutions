@@ -65,6 +65,28 @@ elseif isCovid
     covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
     covid_data_gamma = readtable("data/covid/params.csv");
     covid_data = readtable("data/covid/covid_19_data.csv");
+  
+
+    covid_data_weekly.Country(strcmp('Czechia', covid_data_weekly.Country)) = cellstr('Czech Republic');
+     covid_data_weekly.Country(strcmp('Korea,_South', covid_data_weekly.Country)) = cellstr("South Korea");
+     covid_data_weekly.Country(strcmp('United_Kingdom', covid_data_weekly.Country)) = cellstr("UK");
+     covid_data_weekly.Country(strcmp('Taiwan#', covid_data_weekly.Country)) = cellstr("Taiwan");
+      covid_data_weekly.Country(strcmp("Cote_d'Ivoire", covid_data_weekly.Country)) = cellstr("Ivory Coast");
+       covid_data_gamma.Country(strcmp('Czechia', covid_data_gamma.Country)) = cellstr('Czech Republic');
+       covid_data_gamma.Country(strcmp('Korea,_South', covid_data_gamma.Country)) = cellstr("South Korea");
+       covid_data_gamma.Country(strcmp('United_Kingdom', covid_data_gamma.Country)) = cellstr("UK");
+       covid_data_gamma.Country(strcmp('Taiwan#', covid_data_weekly.Country)) = cellstr("Taiwan");
+       covid_data_gamma.Country(strcmp("Cote_d'Ivoire", covid_data_gamma.Country)) = cellstr("Ivory Coast");
+       covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")) = cellstr(strrep(covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")), "_", " "));
+
+     %covid_data_weekly(strcmp("Western_Sahara", covid_data_weekly.Country)) = [];
+
+      
+
+
+
+
+
 elseif isSars
     sars_data = readtable("data/sars/sars_2003_complete_dataset_clean.csv");
     pop_data = readtable("data/population/pop.csv");
@@ -99,11 +121,20 @@ if isCovid
 
 
 if historical
-  gamma_used = covid_data_gamma.Gamma;
-  beta_used = covid_data_gamma.RecentBeta;
+  if eval_height(covid_data_gamma.Province)
+      gamma_used = mean(covid_data_gamma.Gamma);
+      beta_used = mean(covid_data_gamma.RecentBeta);
+  else
+   gamma_used = covid_data_gamma.Gamma;
+   beta_used = covid_data_gamma.RecentBeta;
+  end
 end
  %beta_used = 0.0017
-  N = covid_data_gamma.TotalPopulation;
+ if eval_height(covid_data_gamma.Province)
+     N = sum(covid_data_gamma.TotalPopulation);
+ else
+   N = covid_data_gamma.TotalPopulation;
+ end
 
 elseif isEbola
 
@@ -200,15 +231,15 @@ end
 if historical
  if isCovid
   starting_date = cleaned_dates(time(1));
-
-  R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
-  I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date) -R0)/N;
+ 
+   R0 = ((sum(covid_data.Deaths(covid_data.ObservationDate ==starting_date))) + sum(covid_data.Recovered(covid_data.ObservationDate==starting_date)))/N;
+   I0 = sum(covid_data.Confirmed(covid_data.ObservationDate==starting_date))/N -R0;
   S0 = 1- I0 - R0;
  elseif isSars
      starting_date = cleaned_dates(time(1));
-     R0 = (sars_data.NumberRecovered(sars_data.Date == starting_date) + sars_data.NumberOfDeaths(sars_data.Date==starting_date));
+     R0 = (sars_data.NumberRecovered(sars_data.Date == starting_date) + sars_data.NumberOfDeaths(sars_data.Date==starting_date))/N;
      S0 = (N - sars_data.CumulativeNumberOfCase_s_(time(1)))/N;
-     I0 = (sars_data.CumulativeNumberOfCase_s_(time(1))-R0)/N;
+     I0 = (sars_data.CumulativeNumberOfCase_s_(time(1)))/N -R0;
      beta_used = BETA_SARS;
      gamma_used= GAMMA_SARS;
 
@@ -399,6 +430,7 @@ hold off;
 
 
 subplot(2, 1, 2)
+grid on;
 xlabel('date', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
 hold on;
@@ -479,4 +511,9 @@ elseif isSars
     writetable(params_table, "results/sars/params.json")
 
 
+end
+
+
+function [isFlat] = eval_height(t)
+  isFlat = height(t) >1;
 end
