@@ -65,6 +65,7 @@ elseif isCovid
     covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
     covid_data_gamma = readtable("data/covid/params.csv");
     covid_data = readtable("data/covid/covid_19_data.csv");
+    covid_data.Country(strcmp('Mainland China', covid_data_weekly.Country)) = cellstr('China');
   
 
     covid_data_weekly.Country(strcmp('Czechia', covid_data_weekly.Country)) = cellstr('Czech Republic');
@@ -79,7 +80,8 @@ elseif isCovid
        covid_data_gamma.Country(strcmp("Cote_d'Ivoire", covid_data_gamma.Country)) = cellstr("Ivory Coast");
        covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")) = cellstr(strrep(covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")), "_", " "));
 
-     %covid_data_weekly(strcmp("Western_Sahara", covid_data_weekly.Country)) = [];
+      covid_data_weekly(strcmp("Western Sahara", covid_data_weekly.Country), :) = [];
+      covid_data_gamma(strcmp("Western Sahara", covid_data_gamma.Country), :) = [];
 
       
 
@@ -122,8 +124,8 @@ if isCovid
 
 if historical
   if eval_height(covid_data_gamma.Province)
-      gamma_used = mean(covid_data_gamma.Gamma);
-      beta_used = mean(covid_data_gamma.RecentBeta);
+      gamma_used = median(covid_data_gamma.Gamma);
+      beta_used = median(covid_data_gamma.RecentBeta);
   else
    gamma_used = covid_data_gamma.Gamma;
    beta_used = covid_data_gamma.RecentBeta;
@@ -262,7 +264,7 @@ if historical
          previous_date = starting_date - days(reverse_gamma);
          R0 = (sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date))) -sum(ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==(previous_date))))/N;
      end
-     I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)) - R0)/N;
+     I0 = sum((ebola_data.CumulativeNo_OfConfirmed_ProbableAndSuspectedCases(ebola_data.Date==starting_date)))/N - R0;
  end
 
 end
