@@ -216,6 +216,15 @@ if ~historical
  assert(isscalar(gamma_used), 'Beta must be a single number.');
  assert((0<gamma_used) &&(gamma_used<1), 'Gamma must be between 0 and 1.');
 end
+
+if isCovid
+    cleaned_dates = unique(covid_data.ObservationDate);
+elseif isEbola
+    cleaned_dates = unique(ebola_data.Date);
+elseif isSars
+    cleaned_dates = unique(sars_data.Date);
+
+end
  
 time = zeros(2, 1);
 tmp = sscanf(time_span, '%f,%f');
@@ -226,7 +235,6 @@ time(1) = tmp(1);
 time(2) = tmp(2);
 assert(~isnan(time(1)), "Starting date should be valid (not NaN");
 assert(isfinite(time(1)), "Starting date cannot be infinite.")
-%assert()
 assert(time(1) >=0, 'Time span must be greater than or equal to zero.');
 assert(time(1) <= height(cleaned_dates), "Starting date cannot exceed the latest observation.")
 
@@ -234,14 +242,6 @@ assert(floor(time(1)) == time(1), "Starting date should be an integer.");
 
 assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
 
-if isCovid
-  cleaned_dates = unique(covid_data.ObservationDate);
-elseif isEbola
-     cleaned_dates = unique(ebola_data.Date);
-elseif isSars
-    cleaned_dates = unique(sars_data.Date);
-        
-end
 
 if historical
  if isCovid
@@ -419,11 +419,11 @@ hold off;
 hold on;
 
 %Setting up the plot for S'(t)
-sPrimePlot = plot(t(2:end), ds);
-sPrimePlot.LineStyle ="--";
-sPrimePlot.LineWidth =1;
-sPrimeColorCode = [111, 194, 118]./255;
-sPrimePlot.Color = sPrimeColorCode;
+%sPrimePlot = plot(t(2:end), ds);
+%sPrimePlot.LineStyle ="--";
+%sPrimePlot.LineWidth =1;
+%sPrimeColorCode = [111, 194, 118]./255;
+%sPrimePlot.Color = sPrimeColorCode;
 
 
 
@@ -431,11 +431,11 @@ sPrimePlot.Color = sPrimeColorCode;
 
 
 %Setting up the plot for I'(t)
-iPrimePlot = plot(t(2:end), dI);
-iPrimePlot.LineStyle = "--";
-iPrimePlot.LineWidth = 1;
-IPrimeColorCode = [217, 107, 107]./255;
-iPrimePlot.Color = IPrimeColorCode;
+%iPrimePlot = plot(t(2:end), dI);
+%iPrimePlot.LineStyle = "--";
+%iPrimePlot.LineWidth = 1;
+%IPrimeColorCode = [217, 107, 107]./255;
+%iPrimePlot.Color = IPrimeColorCode;
 %leg = {'S\prime(t)', 'I\prime(t)'};
 %lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
 %pos = lgd.Position;
@@ -511,39 +511,101 @@ params_table = addvars(params_table, gamma_div_beta);
 S_at_peak = S(max_idx);
 params_table = addvars(params_table, S_at_peak);
 
+path = sprintf("results/%s", infection);
 
-if isCovid
- writetable(results_table, "results/covid/results.json");
- writetable(dr_res, "results/covid/results_derivative.json");
- writetable(real_data, "results/covid/actual_data.json");
- writetable(params_table, "results/covid/params.json")
-elseif isEbola
-    writetable(results_table, "results/ebola/results.json");
-    writetable(dr_res, "results/ebola/results_derivative.json");
-    writetable(real_data, "results/ebola/actual_data.json");
-    writetable(params_table, "results/ebola/params.json")
-elseif isSars
-    writetable(results_table, "results/sars/results.json");
-    writetable(dr_res, "results/sars/results_derivative.json");
-    writetable(real_data, "results/sars/actual_data.json");
-    writetable(params_table, "results/sars/params.json")
+write_results(path, results_table, dr_res, real_data, params_table);
 
 
-end
 
-%[S_grid, I_grid] = meshgrid(linspace(0, 1, NUMBER_OF_STEPS))
 
-%SIR_eq = sirODE
+
+
+%Preparing a grid for the direction field
+S_phase = linspace(0, 1, NUMBER_OF_STEPS);
+I_phase = linspace(0, 1, NUMBER_OF_STEPS);
+[S_grid, I_grid] = meshgrid(S_phase, I_phase);
+ds_grid = -beta_used .* S_grid.*I_grid;
+dI_grid = (beta_used .* S_grid .* I_grid) - gamma_used .* I_grid;
+
+invalid = (S_grid +I_grid) >1;
+ds_grid(invalid) = NaN;
+dI_grid(invalid) = NaN;
+
+magnitude = sqrt(ds_grid.^2 + dI_grid.^2);
+
+ds_norm = ds_grid ./magnitude;
+dI_norm  = dI_grid ./magnitude;
 
 
 
 %Preparing the phase plane for I(S)
-phase_space_figure = figure("Name", "Phase ");
-
+phase_space_figure = figure("Name", "Phase potrait");
+subplot(2, 1, 1)
+xlabel("$S(t)$", Interpreter="latex");
+ylabel("$I(S)$", Interpreter="latex");
+grid on;
+title_phase_str = (sprintf('SIR Phase Plane for S0: %.2f, I0: %.2f', S0, I0));
+title(title_phase_str, Interpreter="latex");
 hold on;
+
+quiver(S_grid, I_grid, ds_norm, dI_norm, 0.5, 'Color', [0.6 0.6 0.6], 'DisplayName', 'Direction Field');
+
+
+phasePlot =plot(S, I);
+phasePlot.LineWidth =2;
+phasePlot.Color = [120, 81, 169]./255;
+xlim([0 1]);
+ylim([0 1]);
+plot(S0, I0, 'go', 'MarkerSize', 8, 'MarkerfaceColor', 'g');
+plot(S(end), I(end), 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+xline(gamma_used/beta_used, 'm:', 'LineWidth', 2.5, 'DisplayName', 'Epidemic threshold');
+leg_phase = { 'Direction field','$I(S)$', '[$S_0$, $I_0$]', '[$S_n$, $I_n$]', 'Epidemic threshold'};
+legend(leg_phase, Interpreter='latex', Location='northeast');
+
+subplot(2, 1, 2);
+xlabel("$S(t)$", Interpreter="latex");
+ylabel("$I(S)$", Interpreter="latex");
+hold on;
+
+
+title(sprintf('SIR Model Phase Plane $\\beta$: %.2f, $\\gamma$: %.2f', beta_used, gamma_used), Interpreter="latex");
+for s_0 = PHASE_PORTRAIT_S0:PHASE_PORTRAIT_STEP:1
+    for i_0 = PHASE_PORTRAIT_I0
+        if s_0 + i_0 <=1
+            [~, s_, i_, r_] = solveSIR(beta_used, gamma_used, s_0, i_0, time);
+            plot(s_, i_, 'LineWidth', 2);
+            plot(s_0, i_0, 'ko', 'MarkerSize', 4, 'MarkerFaceColor', 'k');
+        end
+    end
+end
+
+
+
+
+
+        
+
+
+
+
+
 
 
 
 function [isFlat] = eval_height(t)
   isFlat = height(t) >1;
+end
+
+function write_results(path, results_table, dr_res, real_data, params_table)
+writetable(results_table, path+"/results.json");
+writetable(dr_res, path+"/results_derivative.json");
+writetable(real_data, path+"/actual_data.json");
+writetable(params_table, path+"/params.json")
+
+end
+
+function dAdt = sirOde(~, A, beta, gamma)
+dAdt = zeros(2, 1);
+dAdt(1) = -beta*A(1)*A(2);
+dAdt(2) =  beta*A(1)*A(2) - gamma*A(2);
 end
