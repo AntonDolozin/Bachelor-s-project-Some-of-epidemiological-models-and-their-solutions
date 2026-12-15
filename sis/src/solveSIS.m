@@ -37,7 +37,7 @@ function dAdt = sisOde(~, A, beta, gamma)
 end
 
 function checkOpenUnit(x, name)
-    if ~isnumeric(x) || ~isscalar(x) || ~isfinite(x) || ~(0 < x && x < 1)
+    if ~isnumeric(x) || ~isscalar(x) || ~isfinite(x) || ~(0 <= x && x <= 1)
         error('SIS:invalidInput', '%s must be a single number strictly between 0 and 1.', name);
     end
 end

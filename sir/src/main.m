@@ -17,7 +17,9 @@ isEbola = false;
 isSars = false;
 isHiv = false;
 
-infection = input("Enter an infection for SIR model :\n", "s");
+title_postfix ="";
+
+infection = input("Enter an infection for SIR model:\n", "s");
 infection = lower(infection);
 assert(ismember(infection, INFECTIONS));
 
@@ -47,9 +49,13 @@ if strcmp(infection, 'ebola')
     isEbola = true;
 elseif strcmp(infection, 'covid')
     isCovid = true;
+   
 elseif strcmp(infection, 'sars')
+   
     isSars =true;
 end
+
+title_postfix = POSTFIX(infection);
 
 if isEbola
 
@@ -124,14 +130,13 @@ if isCovid
 
 if historical
   if eval_height(covid_data_gamma.Province)
-      gamma_used = median(covid_data_gamma.Gamma);
-      beta_used = median(covid_data_gamma.RecentBeta);
+      gamma_used = covid_data_gamma.Gamma(covid_data_gamma.TotalPopulation == max(covid_data_gamma.TotalPopulation));
+      beta_used = covid_data_gamma.RecentBeta(covid_data_gamma.TotalPopulation == max(covid_data_gamma.TotalPopulation));
   else
    gamma_used = covid_data_gamma.Gamma;
    beta_used = covid_data_gamma.RecentBeta;
   end
 end
- %beta_used = 0.0017
  if eval_height(covid_data_gamma.Province)
      N = sum(covid_data_gamma.TotalPopulation);
  else
@@ -219,6 +224,14 @@ tmp = sscanf(time_span, '%f,%f');
 
 time(1) = tmp(1);
 time(2) = tmp(2);
+assert(~isnan(time(1)), "Starting date should be valid (not NaN");
+assert(isfinite(time(1)), "Starting date cannot be infinite.")
+%assert()
+assert(time(1) >=0, 'Time span must be greater than or equal to zero.');
+assert(time(1) <= height(cleaned_dates), "Starting date cannot exceed the latest observation.")
+
+assert(floor(time(1)) == time(1), "Starting date should be an integer.");
+
 assert(time(1)<time(2), 'Lower boundary of time span should be lesser than upper boundary.')
 
 if isCovid
@@ -285,6 +298,7 @@ ds = diff(S)./diff(t);
 dI = diff(I)./diff(t);
 dR = diff(R)./diff(t);
 
+
 dr_res = table();
 dr_res = addvars(dr_res, ds);
 dr_res = addvars(dr_res, dR);
@@ -331,7 +345,7 @@ results_table = addvars(results_table, R);
 
 
 %Opening figure for plots 
-main_figure =figure;
+main_figure =figure("Name", "Model and real data");
 picture_width = 20;
 height_ratio =0.65;
 subplot(2, 1, 1)
@@ -388,8 +402,8 @@ grid on;
 leg = {'S(t)', 'I(t)', 'R(t)', 'I$_{max}$'};
 
     
-   
-title("SIR model:", Interpreter='latex');
+title_SIR = "SIR model: " +title_postfix;
+title(title_SIR, Interpreter='latex');
 
 xlabel('time $t$ (days)', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
@@ -433,8 +447,10 @@ hold off;
 
 subplot(2, 1, 2)
 grid on;
+title_real = "Real data: " + title_postfix;
 xlabel('date', Interpreter='latex');
 ylabel('percentage (\%)', Interpreter='latex');
+title(title_real, Interpreter="latex");
 hold on;
 if isCovid
  t_real = 1:length(cleaned_dates);
@@ -514,6 +530,18 @@ elseif isSars
 
 
 end
+
+%[S_grid, I_grid] = meshgrid(linspace(0, 1, NUMBER_OF_STEPS))
+
+%SIR_eq = sirODE
+
+
+
+%Preparing the phase plane for I(S)
+phase_space_figure = figure("Name", "Phase ");
+
+hold on;
+
 
 
 function [isFlat] = eval_height(t)
