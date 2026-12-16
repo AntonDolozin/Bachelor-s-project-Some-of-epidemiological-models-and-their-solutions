@@ -56,6 +56,58 @@ class CovidRegressor(BaseRegressor, PlotMixin):
         )
 
         return daily_data
+    def _save_predictions(
+            self,
+            daily_data,
+            split,
+            all_predictions,
+            test_predictions,
+            future_dates,
+            future_predictions,
+            country,
+            target
+    ):
+
+        output_dir = Path("results/covid")
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        historical = pd.DataFrame({
+            'ObservationDate': daily_data.index,
+            'Actual': daily_data[target].values,
+            'Predicted': all_predictions,
+            'Dataset': [
+                'Training' if i < split else 'Testing'
+                for i in range(len(daily_data))
+            ]
+        })
+
+
+        future = pd.DataFrame({
+            'ObservationDate': future_dates,
+            'Actual': None,
+            'Predicted': future_predictions,
+            'Dataset': 'Forecast'
+        })
+
+        predictions = pd.concat(
+            [historical, future],
+            ignore_index=True
+        )
+
+        predictions['ObservationDate'] = (
+            pd.to_datetime(predictions['ObservationDate'])
+            .dt.strftime('%Y-%m-%d')
+        )
+        temp = country[0].upper()
+        country = temp + country[1:]
+
+        filename = f"{country}_{target.lower()}_predictions.json"
+
+        predictions.to_json(
+            output_dir / filename,
+            orient='records',
+            indent=2
+        )
 
     def _save_aggregation(self, daily_data, country):
 
@@ -67,7 +119,14 @@ class CovidRegressor(BaseRegressor, PlotMixin):
 
         filename = f"{country}_aggregation.json"
 
-        daily_data.to_json(
+        export_data =daily_data.copy()
+        export_data.index.name = 'ObservationDate'
+        export_data = export_data.reset_index()
+        export_data['ObservationDate'] = (
+            export_data['ObservationDate'].dt.strftime('%Y-%m-%d')
+        )
+
+        export_data.to_json(
             output_dir / filename,
             orient='records',
             date_format='iso',
@@ -177,6 +236,16 @@ class CovidRegressor(BaseRegressor, PlotMixin):
                 start=daily_data.index[-1] + pd.Timedelta(days=1),
                 periods=forecast_horizon
             )
+            self._save_predictions(
+                daily_data=daily_data,
+                split=split,
+                all_predictions=all_predictions,
+                test_predictions=predictions,
+                future_dates=future_dates,
+                future_predictions=future_predictions,
+                country=country,
+                target=target
+            )
 
             fig, ax = plt.subplots(figsize=(13, 7))
 
@@ -228,7 +297,7 @@ def main():
  covid_reg  = aggregator.get("covid")
  covid_reg.regression(covid_reg.data, country='Japan')
 
-
+main()
 
 
 
