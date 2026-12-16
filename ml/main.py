@@ -295,7 +295,7 @@ def main():
  data = pd.read_csv("covid_19_data.csv")
  aggregator.register(CovidRegressor(data))
  covid_reg  = aggregator.get("covid")
- covid_reg.regression(covid_reg.data, country='Japan')
+ covid_reg.regression(covid_reg.data, country='Japan', target='Removed')
 
 main()
 
