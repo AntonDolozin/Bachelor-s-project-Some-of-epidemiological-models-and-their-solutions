@@ -1,0 +1,1 @@
+TRAIN_SPLIT_VAL = 0.7

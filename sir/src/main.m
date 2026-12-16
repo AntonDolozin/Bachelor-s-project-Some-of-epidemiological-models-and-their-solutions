@@ -289,11 +289,6 @@ y0(2) = I0;
 %Refactoring
 [t, S, I, R] = solveSIR(beta_used, gamma_used, S0, I0, time);
 
-
-%Function for recovered or dead R(t) can be calculated much more simply:
-%R(t) = 1 - S(t) - I(t);
-%For illustrative purposes, R(t) is calculated numerically
-
 ds = diff(S)./diff(t);
 dI = diff(I)./diff(t);
 dR = diff(R)./diff(t);
@@ -325,11 +320,13 @@ if historical
  forecast_date= forecast_date_temp;
 
 end
- 
+country_vector  = zeros(height(forecast_date), 1);
+country_vector(:, :) = country;
 results_table= addvars(results_table, t);
 results_table= addvars(results_table, S);
 results_table = addvars(results_table, I);
 results_table = addvars(results_table, R);
+results
 
 
 %I(t) peaks when S(t) = gamma/beta.
@@ -415,34 +412,7 @@ lgd.Position = pos;
 
 hold off;
 
-%subplot(2, 2, 2)
 hold on;
-
-%Setting up the plot for S'(t)
-%sPrimePlot = plot(t(2:end), ds);
-%sPrimePlot.LineStyle ="--";
-%sPrimePlot.LineWidth =1;
-%sPrimeColorCode = [111, 194, 118]./255;
-%sPrimePlot.Color = sPrimeColorCode;
-
-
-
-
-
-
-%Setting up the plot for I'(t)
-%iPrimePlot = plot(t(2:end), dI);
-%iPrimePlot.LineStyle = "--";
-%iPrimePlot.LineWidth = 1;
-%IPrimeColorCode = [217, 107, 107]./255;
-%iPrimePlot.Color = IPrimeColorCode;
-%leg = {'S\prime(t)', 'I\prime(t)'};
-%lgd =legend(leg, 'Orientation','horizontal', 'Location', 'southeast', Interpreter='latex');
-%pos = lgd.Position;
-%pos(4) = pos(4) *1.2;
-%lgd.Position = pos;
-
-hold off;
 
 
 subplot(2, 1, 2)
@@ -602,10 +572,4 @@ writetable(dr_res, path+"/results_derivative.json");
 writetable(real_data, path+"/actual_data.json");
 writetable(params_table, path+"/params.json")
 
-end
-
-function dAdt = sirOde(~, A, beta, gamma)
-dAdt = zeros(2, 1);
-dAdt(1) = -beta*A(1)*A(2);
-dAdt(2) =  beta*A(1)*A(2) - gamma*A(2);
 end
