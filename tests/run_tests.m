@@ -19,6 +19,7 @@ function run_tests()
     results = check(results, 'SIS: beta=gamma matches I0/(1+beta*I0*t)', @() sis_critical());
     results = check(results, 'SIS: output vectors have equal length', @() sis_sizes());
     results = check(results, 'SIS: invalid input is rejected', @() sis_invalid());
+    results = check(results, 'SIS: boundary values 0 and 1 are accepted', @() sis_edge());
 
     % ---------------- SIR ----------------
     results = check(results, 'SIR: S+I+R = 1 (conservation)', @() sir_conservation());
@@ -27,6 +28,13 @@ function run_tests()
     results = check(results, 'SIR: final size relation', @() sir_final_size());
     results = check(results, 'SIR: beta<gamma, no epidemic (I decreases)', @() sir_no_epidemic());
     results = check(results, 'SIR: invalid input is rejected', @() sir_invalid());
+    results = check(results, 'SIR: boundary values 0 and 1 are accepted', @() sir_edge());
+
+    % ---------------- phase portrait (sir/src/main.m, GitHub issue #3) ----------------
+    results = check(results, 'Phase portrait: trajectories I(S) follow the invariant (all S0,I0 from consts.m)', @() phase_invariant());
+    results = check(results, 'Phase portrait: trajectories stay in the triangle S+I<=1', @() phase_triangle());
+    results = check(results, 'Phase portrait: I grows only if S0 > gamma/beta (threshold line)', @() phase_threshold());
+    results = check(results, 'Phase portrait: direction field is a unit vector, NaN only on I=0 or outside the triangle', @() phase_field());
 
     nfail = 0;
     for k = 1:size(results, 1)
@@ -114,13 +122,14 @@ function sis_sizes()
 end
 
 function sis_invalid()
+    % Contract: beta, gamma, I0 are numbers in the CLOSED interval [0,1]
     id = 'SIS:invalidInput';
-    mustError(@() solveSIS(0,   0.2, 0.1, [0 10]), id);   % beta = 0
-    mustError(@() solveSIS(1,   0.2, 0.1, [0 10]), id);   % beta = 1
+    mustError(@() solveSIS(-0.1, 0.2, 0.1, [0 10]), id);  % beta < 0
+    mustError(@() solveSIS(1.1,  0.2, 0.1, [0 10]), id);  % beta > 1
     mustError(@() solveSIS(0.5, -0.1, 0.1, [0 10]), id);  % gamma < 0
     mustError(@() solveSIS(0.5, 1.5, 0.1, [0 10]), id);   % gamma > 1
-    mustError(@() solveSIS(0.5, 0.2, 0,   [0 10]), id);   % I0 = 0
-    mustError(@() solveSIS(0.5, 0.2, 1,   [0 10]), id);   % I0 = 1
+    mustError(@() solveSIS(0.5, 0.2, -0.1, [0 10]), id);  % I0 < 0
+    mustError(@() solveSIS(0.5, 0.2, 1.5,  [0 10]), id);  % I0 > 1
     mustError(@() solveSIS([], 0.2, 0.1,  [0 10]), id);   % empty
     mustError(@() solveSIS(NaN, 0.2, 0.1, [0 10]), id);   % NaN
     mustError(@() solveSIS('a', 0.2, 0.1, [0 10]), id);   % not a number
@@ -128,6 +137,19 @@ function sis_invalid()
     mustError(@() solveSIS(0.5, 0.2, 0.1, [0 10 20]), id);% three numbers
     mustError(@() solveSIS(0.5, 0.2, 0.1, [10 0]), id);   % reversed
     mustError(@() solveSIS(0.5, 0.2, 0.1, [5 5]), id);    % empty interval
+end
+
+function sis_edge()
+    % beta = 0: no new infections, I decays as I0*exp(-gamma*t)
+    [t, S, I] = solveSIS(0, 0.2, 0.1, [0 10]);
+    assert(abs(I(end) - 0.1*exp(-0.2*10)) < 1e-6, 'beta=0: I does not decay exponentially');
+    assert(max(abs(S + I - 1)) < 1e-9, 'beta=0: S+I deviates from 1');
+    % I0 = 0: nobody is infected, nothing happens
+    [~, S, I] = solveSIS(0.5, 0.2, 0, [0 10]);
+    assert(all(abs(I) < 1e-12) && all(abs(S - 1) < 1e-12), 'I0=0: state should stay (S=1, I=0)');
+    % boundary 1 is accepted
+    [~, S, I] = solveSIS(1, 1, 1, [0 10]);
+    assert(max(abs(S + I - 1)) < 1e-9, 'boundary 1: S+I deviates from 1');
 end
 
 % ===== SIR tests =====
@@ -167,13 +189,101 @@ function sir_no_epidemic()
 end
 
 function sir_invalid()
+    % Contract (current solveSIR): beta, gamma strictly in (0,1); S0, I0 in [0,1]; S0 + I0 <= 1
     id = 'SIR:invalidInput';
-    mustError(@() solveSIR(0,   0.2, 0.9, 0.1, [0 10]), id);   % beta = 0
-    mustError(@() solveSIR(0.5, 1,   0.9, 0.1, [0 10]), id);   % gamma = 1
-    mustError(@() solveSIR(0.5, 0.2, 0,   0.1, [0 10]), id);   % S0 = 0
-    mustError(@() solveSIR(0.5, 0.2, 0.9, 0,   [0 10]), id);   % I0 = 0
+    mustError(@() solveSIR(-0.1, 0.2, 0.9, 0.1, [0 10]), id);  % beta < 0
+    mustError(@() solveSIR(0.5, 1.5, 0.9, 0.1, [0 10]), id);   % gamma > 1
+    mustError(@() solveSIR(0.5, 0.2, -0.1, 0.1, [0 10]), id);  % S0 < 0
+    mustError(@() solveSIR(0.5, 0.2, 0.9, -0.1, [0 10]), id);  % I0 < 0
     mustError(@() solveSIR(0.5, 0.2, 0.9, 0.5, [0 10]), id);   % S0+I0 > 1
     mustError(@() solveSIR(0.5, 0.2, 0.9, 0.1, [10 0]), id);   % reversed span
     mustError(@() solveSIR(0.5, 0.2, 0.9, 0.1, 5), id);        % one number
     mustError(@() solveSIR('a', 0.2, 0.9, 0.1, [0 10]), id);   % not a number
+    mustError(@() solveSIR(NaN, 0.2, 0.9, 0.1, [0 10]), id);   % NaN
+end
+
+function sir_edge()
+    % I0 = 0: no epidemic, state stays constant
+    [~, S, I, R] = solveSIR(0.5, 0.2, 1, 0, [0 10]);
+    assert(all(abs(I) < 1e-12) && all(abs(S - 1) < 1e-12) && all(abs(R) < 1e-12), 'I0=0: state should stay constant');
+    % S0 = 0 and I0 = 0: everybody recovered
+    [~, S, I, R] = solveSIR(0.5, 0.2, 0, 0, [0 10]);
+    assert(all(abs(R - 1) < 1e-9), 'S0=I0=0: R should be 1');
+end
+
+% ===== phase portrait tests =====
+% The same initial conditions as in sir/src/consts.m:
+%   PHASE_PORTRAIT_S0 = 0.15; PHASE_PORTRAIT_STEP = 0.15; PHASE_PORTRAIT_I0 = [0.001 0.05 0.15 0.3]
+% and several (beta, gamma): R0>1, R0<1, R0=1, strong epidemic.
+function pairs = phase_cases()
+    pairs = [];
+    for s0 = 0.15:0.15:1
+        for i0 = [0.001, 0.05, 0.15, 0.3]
+            if s0 + i0 <= 1
+                pairs(end+1, :) = [s0, i0]; %#ok<AGROW>
+            end
+        end
+    end
+end
+
+function bg = phase_params()
+    bg = [0.5 0.2; 0.2 0.5; 0.3 0.3; 0.9 0.1; 0.0868 0.0099];
+end
+
+function phase_invariant()
+    P = phase_cases(); BG = phase_params();
+    for b = 1:size(BG, 1)
+        beta = BG(b, 1); gamma = BG(b, 2);
+        for k = 1:size(P, 1)
+            [~, S, I] = solveSIR(beta, gamma, P(k, 1), P(k, 2), [0 400]);
+            assert(all(S > 0), 'S reached 0');
+            inv = I + S - (gamma/beta)*log(S);          % constant along a trajectory
+            assert(max(abs(inv - inv(1))) < 1e-5, ...
+                sprintf('invariant violated for beta=%g gamma=%g S0=%g I0=%g', beta, gamma, P(k, 1), P(k, 2)));
+        end
+    end
+end
+
+function phase_triangle()
+    P = phase_cases(); BG = phase_params();
+    for b = 1:size(BG, 1)
+        for k = 1:size(P, 1)
+            [~, S, I, R] = solveSIR(BG(b, 1), BG(b, 2), P(k, 1), P(k, 2), [0 400]);
+            assert(all(S >= -1e-9) && all(I >= -1e-9) && all(S + I <= 1 + 1e-9), ...
+                sprintf('left the triangle: beta=%g gamma=%g S0=%g I0=%g', BG(b, 1), BG(b, 2), P(k, 1), P(k, 2)));
+            assert(all(R >= -1e-9), 'R is negative');
+        end
+    end
+end
+
+function phase_threshold()
+    P = phase_cases(); BG = phase_params();
+    for b = 1:size(BG, 1)
+        beta = BG(b, 1); gamma = BG(b, 2);
+        for k = 1:size(P, 1)
+            s0 = P(k, 1); i0 = P(k, 2);
+            [~, ~, I] = solveSIR(beta, gamma, s0, i0, [0 400]);
+            if s0 < gamma/beta - 1e-3
+                assert(all(diff(I) <= 1e-8), sprintf('I grows below the threshold: beta=%g gamma=%g S0=%g', beta, gamma, s0));
+            elseif s0 > gamma/beta + 1e-3
+                assert(max(I) > i0 + 1e-6, sprintf('I does not grow above the threshold: beta=%g gamma=%g S0=%g', beta, gamma, s0));
+            end
+        end
+    end
+end
+
+function phase_field()
+    % same construction as in sir/src/main.m (NUMBER_OF_STEPS = 20)
+    beta = 0.5; gamma = 0.2;
+    [Sg, Ig] = meshgrid(linspace(0, 1, 20), linspace(0, 1, 20));
+    ds = -beta .* Sg .* Ig;
+    dI = beta .* Sg .* Ig - gamma .* Ig;
+    outside = (Sg + Ig) > 1;
+    ds(outside) = NaN; dI(outside) = NaN;
+    mag = sqrt(ds.^2 + dI.^2);
+    dsn = ds ./ mag; dIn = dI ./ mag;
+    valid = ~outside & Ig > 0;
+    assert(all(abs(sqrt(dsn(valid).^2 + dIn(valid).^2) - 1) < 1e-12), 'vectors are not of unit length');
+    assert(all(isnan(dsn(~outside & Ig == 0))), 'on I=0 the field should be NaN (0/0)');
+    assert(all(isnan(dsn(outside))), 'outside the triangle the field should be NaN');
 end

@@ -106,4 +106,46 @@ All notable changes to this project will be documented here.
 ##[2026-11] - 2026-12-11/12
  
 
-##[2026-12] - 2026-12-13 #Added -sis/src/solveSIS.m -Function [t, S, I] = solveSIS(beta, gamma, I0, tspan): solves the SIS model without input() and plots, so it can be tested automatically. Invalid input throws error 'SIS:invalidInput'. main.m is NOT changed; it can call this function instead of solving the system inline. -sir/src/solveSIR.m -Function [t, S, I, R] = solveSIR(beta, gamma, S0, I0, tspan): the same for the SIR model. Invalid input throws error 'SIR:invalidInput'. sir/src/main.m is NOT changed. -tests/run_tests.m -14 automated tests (MATLAB and Octave): conservation laws, bounds, convergence to 1-gamma/beta, comparison with the analytical solution of SIS, peak of I(t) and final size relation of SIR, invalid input. Run with run_tests (from the tests folder or after addpath('tests')). -tests/BUGS.md -List of defects found in the SIR model, datasets and legacy SIS code, with reproduction steps (BUG-01 .. BUG-07, LEG-01 .. LEG-06, EXT-01, EXT-02, HYG-01 .. HYG-03). -Every item has a status line (currently all: Open). -BUG-04 and BUG-05 refined after checking the data: 30 of 36 country names differ only by _, mapping of the other 6 added; Ebola duplicates are two different records, not identical rows. -BUG-07 closed as a modelling limitation (static beta and gamma), with the explanation of the code author.
+##[2026-12] - 2026-12-13
+#Added
+-sis/src/solveSIS.m
+ -Function [t, S, I] = solveSIS(beta, gamma, I0, tspan): solves the SIS model without input() and plots, so it can be tested automatically. Invalid input throws error 'SIS:invalidInput'. main.m is NOT changed; it can call this function instead of solving the system inline.
+-sir/src/solveSIR.m
+ -Function [t, S, I, R] = solveSIR(beta, gamma, S0, I0, tspan): the same for the SIR model. Invalid input throws error 'SIR:invalidInput'. sir/src/main.m is NOT changed.
+-tests/run_tests.m
+ -14 automated tests (MATLAB and Octave): conservation laws, bounds, convergence to 1-gamma/beta, comparison with the analytical solution of SIS, peak of I(t) and final size relation of SIR, invalid input. Run with `run_tests` (from the tests folder or after addpath('tests')).
+-tests/BUGS.md
+ -List of defects found in the SIR model, datasets and legacy SIS code, with reproduction steps (BUG-01 .. BUG-07, LEG-01 .. LEG-06, EXT-01, EXT-02, HYG-01 .. HYG-03).
+ -Every item has a status line (currently all: Open).
+ -BUG-04 and BUG-05 refined after checking the data: 30 of 36 country names differ only by `_`, mapping of the other 6 added; Ebola duplicates are two different records, not identical rows.
+ -BUG-07 closed as a modelling limitation (static beta and gamma), with the explanation of the code author.
+
+
+##[2026-13] - 2026-12-17
+#Changed
+-tests/run_tests.m
+ -Updated to the current contract of the solvers (the coders changed the input checks to closed intervals): invalid-input tests rewritten, new tests for boundary values (beta=0, I0=0, S0=I0=0). Now 16 tests, all pass in Octave against the current repository.
+-tests/BUGS.md
+ -Statuses updated after checking the new code: BUG-01, BUG-02, BUG-06, LEG-06 fixed; BUG-03, BUG-04, EXT-01, EXT-02 in progress; BUG-05 still open.
+ -New items: BUG-08 (Ebola result is a flat line), BUG-09 (wrong table in country-name mapping), BUG-10 (provinces), NOTE-01 (different contract of solveSIS and solveSIR).
+#Fixed
+-changelog.md
+ -The entry [2026-12] had lost its line breaks; the formatting is restored.
+
+
+##[2026-14] - 2026-12-17
+#Added
+-tests/ml/test_covid_regressor.py
+ -26 automated tests of the COVID-19 regressor, Aggregator and BaseRegressor (pytest): 23 pass, 3 are known defects marked xfail (ML-03, ML-04, ML-06). Run: `python3 -m pytest tests/ml -v`. (GitHub issue #7)
+-tests/check_data.py
+ -Checks of the data against the logic of sir/src/main.m for every country and every start date (country names, beta/gamma ranges, initial conditions for COVID, SARS and Ebola). Run: `python3 tests/check_data.py`. (GitHub issues #2, #3)
+-tests/MANUAL_TESTS.md
+ -Protocol of the manual MATLAB runs: part A (fixes of BUG-01..06), part B (phase portrait, 14 runs).
+-tests/GITHUB_COMMENTS.md
+ -Drafts of the comments for GitHub issues #2, #3, #7.
+-tests/run_tests.m
+ -4 new tests of the phase portrait mathematics (invariant, triangle, threshold, direction field). Now 20 tests.
+#Changed
+-tests/BUGS.md
+ -BUG-04 stays Open (verified on the data), BUG-08 cause confirmed. New items: BUG-11, BUG-12, BUG-13, PHASE-01..03, ML-01, ML-03, ML-04, ML-06.
+
