@@ -1,0 +1,189 @@
+\documentclass[10pt]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{geometry}
+\usepackage[backend=biber, style=numeric]{biblatex}
+%\addbibresource{references.bib
+\title{SIR epidemiological model}
+\author{Anton Dolozin}
+\date{December 16, 2026}
+\setcounter{section}{0}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\bigskip
+\section{Overview}
+\bigskip
+\cite{Differential Equation Models  in Epidemiology}{\bf{SIR}} model assumes that a disease is not fatal and confers the permanent immunity on people who conract it. When working with the real data, compartement $R(t)$ also  includes {\bf{fatalities}}, so:
+\begin{equation}
+	R_d(t) + R_a(t) = R(t)
+\end{equation}
+\newline
+, where $R_d(t)$ is the number of fatalities and  $R_a(t)$ - the number of {\bf{recoveries}}. Then the compartement is called {\bf{removed}} instead.
+
+\medskip
+
+\cite{Differential Equation Models  in Epidemiology}The population is assumed to be {\bf{constant}}. $S(t)$, $I(t)$, $R(t)$ denote the population fractions in each compartement. $S(t) \geq 0$, $I(t) \geq 0$, $R(t) \geq 0$. $S(t)$ + $I(t)$ + $R(t)$ $=1$. $\dot{S}$,  $\dot{I}$,  $\dot{R}$ - time derviatives.
+\bigskip
+
+The governing system of DES is similar to SIS model:
+\begin{eqnarray*} 
+	\dot{S}  & =  &-\beta SI \\
+	\dot{I} & =  &\beta SI - \gamma I \\
+	\dot{R } & = &\gamma I
+\end{eqnarray*}
+\medskip
+\newline
+
+\cite{Differential Equation Models  in Epidemiology}Constants $\beta > 0$ and $\gamma > 0$ have the smilar meaning to what they have in SIS model: $\beta$ decribes how quickly the infection spreads, meanwhile $\gamma$ represents the rate at which the infectives {\bf{either recover or die}}. When people from $I(t)$ recover they do not return  to pool $S(t)$. 
+Somtimes a constant $\tau = \frac{1}{\gamma}$ is also used. $\tau$ describes how many days pass before a patient recovers. 
+
+\smallskip
+
+\cite{Differential Equation Models  in Epidemiology}The basic reproduction rate stays the same:
+\begin{equation}
+	R_0 = \frac{\beta}{\gamma}
+\end{equation}
+\medskip
+
+\cite{Differential Equation Models  in Epidemiology}It describes the average number of new infections one sick person causes in a {\bf{completely new susceptible population}}.
+
+\bigskip
+
+\cite{Differential Equation Models  in Epidemiology} For derivatives of each compartement  applies : $\dot{S} +  \dot{I} + \dot{R} = 0 $. If $S + I+R =1$, then $R(t) = 1- S(t) - I(t)$. The system reduces to\begin{eqnarray*}
+		\dot{S}  & =  &-\beta SI \\
+	\dot{I} & =  &\beta SI - \gamma I 
+\end{eqnarray*}
+
+\bigskip
+\bigskip
+
+\section{Vector fields}
+
+\cite{Differential Equation Models  in Epidemiology} On SI plane, $\dot{S} = 0$ when $S=0$ or $I=0$. We also see that $\dot{I} = 0$ when $I=0$ or $S = \frac{\gamma}{\beta}$. We have {\bf{equilibrium}} where $\dot{S} = 0$ and $\dot{I} = 0$. Line $I = 0$ consists of equilibria, there is no other equilibrium.
+\bigskip
+
+We are interested  in a triangle $ A = {(S, T): S \geq 0, I \geq , S+ I \leq 1 }$. This is the phase space for the system. The line $S = S = \frac{\gamma}{\beta}$ does not meet A
+
+
+\bigskip
+\bigskip
+
+\section{Phase portrait and orbits}
+
+\cite{Differential Equation Models  in Epidemiology} An {\bf{orbit}} of differential equation is  the curve in phase space that is traced out by a solution. 
+To find the orbit, we first rewrite the system of the equations as:
+\begin{eqnarray*}
+	\dot{S}  & =  &-\beta SI \\
+	\dot{I} & =  &\beta SI - \gamma I 
+	\end{eqnarray*}
+Dividing the first equation by the second one:
+\begin{equation}
+	\frac{dI}{dS} = -1 + \frac{\gamma}{\beta S}
+\end{equation}
+
+After integrating: \begin{equation}
+	I =  -S  + \frac{\gamma}{\beta}\ln S + C
+\end{equation}
+
+\cite{Differential Equation Models  in Epidemiology} Curves attain the maximum value at $S = \frac{\gamma}{\beta}$. 
+
+It is the epidemic peak.
+\medskip
+\cite{Differential Equation Models  in Epidemiology} In case $R_0 >1$: $(S(t), I(t))$ starts that starts at a point on this curve that is in $A_{+}$.  The curve
+traced out by the solution is not the entire curve $I =  -S  + \frac{\gamma}{\beta}\ln S + C$, solutions cannot pass through the equilibria on the S -axis. The curve traced out by the solution is $I =  -S  + \frac{\gamma}{\beta}\ln S + C$ that is in $I=0$ (else $I$ would be negaitve).   $I =  -S  + \frac{\gamma}{\beta}\ln S + C$ intersects the axis  in $(S_{-}, 0), (S_{+}, 0)$. When $S_{+} < \frac{\gamma}{\beta} < S_{-}$. Then:
+\begin{equation}
+	\lim_{t \to -\infty} (S(t), I(t)) = (S_{-}, 0 )
+\end{equation}
+ and:
+ 
+ \begin{equation}
+ 	\lim_{t \to +\infty} (S(t), I(t)) = (S_{+}, 0 )
+ \end{equation}
+ 
+ \cite{Differential Equation Models  in Epidemiology} One remark: $I =0$ is an invariant line for SIR model. A curve is invariant when the solution that started on the ucrve stays on curve.
+ 
+ \bigskip
+ 
+\cite{Differential Equation Models  in Epidemiology}  The phase portait of the SIR system depends {\bf{only on }} $R_0 = \frac{\beta}{\gamma}$ or $\frac{\gamma}{\beta}$.
+ 
+ 
+ \section{Orbit interpretation}
+ 
+ \cite{Differential Equation Models  in Epidemiology} At the start of  epidemic  population state is near $(S, I) = (S_{-}, 0)$, where $\frac{\gamma}{\beta} <  S_{-} \leq 1$ The population is susceptible and {\bf{no one is infected}}. $R_{-} = 1 -S_{-}$ is not susceptible. When the disease is introduced, so that $I$ becomes slightly positive, the number of infectives increases, and the number of susceptibles drops.
+ Eventually the number of susceptibles falls below $ \frac{\gamma}{\beta} $, and the number of infectives starts to drop. The disease then dies out.
+ \medskip
+\cite{diff_eq_2021}  For $R_e = \frac{\beta S}{\gamma}$, the epidemic begins near the equilibrium $(S_{-}, 0)$  with $\frac{\gamma}{\beta} < S_{-} l\leq 1$; these equilibria have $R_{e} >1$.  The number of infectives therefore rises, and the number of susceptibles falls, which causes the effective reproduction number $R_e$  to fall. After $R_{e}$ passes 1 at $S = \frac{\gamma}{\beta}$, the number of infectives falls, and the epidemic dies out.
+
+
+
+ 
+ 
+ \section{When the standard SIR model fails}
+ \smallskip
+ \subsection{Case study: Ebola virus disease}
+ \subsubsection{Missing data}
+ Consider the Western African Ebola epidemic in 2014-2016. The data on recovored is sparse. The number of recovered was reported only after the epidemic died down. As such, calculating $R(t)$ traditionally is a challenge.
+ \newline
+  So,  in order to make an educated guess we need to consider the following function:
+  \begin{equation}
+  	C(t) = I(t) +R_d(t) +R_a(t)
+  \end{equation}
+  
+  It expresses the cumulative number of confirmed cases. At a give $\tau = \frac{1}{\tau}$, the approximate  number of recovered can be expressed as $C(t) - C(t-\tau)$.
+  \bigskip
+  
+  \subsubsection{Static parameters $\beta$ and $\gamma$}
+   
+   The standard {\bf{SIR}} model does not modify the parameters with time. As a result of that,  simulation will show a completely different reuslt compared to actual data. For example, in Liberia, the parameter $\beta$ declined  sharply in 2015-2016.
+   \bigskip
+   \subsection{Neglecting effects of vaccination and post-mortem transmission}
+   
+   The standard SIR model deos not take into an account preventative measures and the possibility of getting infected from the dead person.
+  
+   
+   \bigskip
+   \bigskip
+  
+     \cite{Modeling and Analysis of SIRR Model (Ebola Transmission Dynamics Model) with Delay Differential Equation} Usually, a {\bf{SEIRR}} is considered instead with system:
+   \begin{eqnarray*}
+   	\frac {dS}{dt}& = &\lambda -\mu S -\beta SI \\
+   		\frac {dE}{dt}& =& -(\mu+\theta)E +\beta SI \\
+   			\frac {dE}{dt} &= & \theta E + \rho R_2 - (\mu +\delta +c\tau +(1-c)\tau)I \\
+   			\frac{dR_1}{dt}& =& c\tau I -\mu R_1\\
+   				\frac{dR_2}{dt}& = & (1-c)\tau I - (\mu +\rho)R_2 
+    \end{eqnarray*}
+ \bigskip
+ \newline
+ ,where $ E$ - number of exposed persons, $R_1$ - recovered in isolation, $R_2$ - recovred without isolation.
+ 
+ 
+ \subsection{Case study: SARS 2003} 
+ \medskip
+ 
+ \subsubsection{Effects of preventative measures and group dynamics }
+ 
+ \medskip
+ 
+ The standard model does not take into account vaccination and patient isolation. The more appropriate choice would be A {\bf{SEIR}} model with possible modifications, as stated in \cite{Multi-feature SEIR model for epidemic analysis and vaccine prioritization}.
+ 
+ 
+ 
+ 
+
+ 
+
+
+
+
+
+\begin{thebibliography}{9}
+	\bibitem{Differential Equation Models  in Epidemiology} Marlon M. López-Flores, Dan Marchesin, Vítor Matos, Stephen Scheter, \emph{Differential Equation Models  in Epidemiology}, Colóquio Brasileiro de Matemática, 2021.
+	\bibitem{Modeling and Analysis of SIRR Model (Ebola Transmission Dynamics Model) with Delay Differential Equation} Akinleye Emmanuel Lasekan , Joshua Oluwasegun Agbomola, Kabir Oluwatobi Idowu, Babatunde Ademola Kannike , Esther Oluwatoyin Mulero  Temitope Senami Gandonu , Solari Myrjuari Elee, \emph{Modeling and Analysis of SIRR Model (Ebola Transmission)}
+	\bibitem{Multi-feature SEIR model for epidemic analysis and vaccine prioritization} Yingze Hou, Hoda Bidkhori, \emph{Multi-feature SEIR model for epidemic analysis and vaccine prioritization}, 2024.
+\end{thebibliography} 
+\end{document}

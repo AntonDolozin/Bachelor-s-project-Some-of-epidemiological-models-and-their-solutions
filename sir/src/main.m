@@ -529,7 +529,7 @@ ylim([0 1]);
 plot(S0, I0, 'go', 'MarkerSize', 8, 'MarkerfaceColor', 'g');
 plot(S(end), I(end), 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
 xline(gamma_used/beta_used, 'm:', 'LineWidth', 2.5, 'DisplayName', 'Epidemic threshold');
-leg_phase = { 'Direction field','$I(S)$', '[$S_0$, $I_0$]', '[$S_n$, $I_n$]', 'Epidemic threshold'};
+leg_phase = { 'Direction field','$I(S)$', '[$S_0$, $I_0$]', '[$S_n$, $I_n$] - equilibrium', 'Epidemic threshold'};
 legend(leg_phase, Interpreter='latex', Location='northeast');
 
 subplot(2, 1, 2);
