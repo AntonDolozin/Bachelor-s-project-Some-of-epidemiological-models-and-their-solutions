@@ -71,7 +71,7 @@ elseif isCovid
     covid_data_weekly = readtable("data/covid/paramsWeekly.csv");
     covid_data_gamma = readtable("data/covid/params.csv");
     covid_data = readtable("data/covid/covid_19_data.csv");
-    covid_data.Country(strcmp('Mainland China', covid_data_weekly.Country)) = cellstr('China');
+    covid_data.Country_Region(strcmp('Mainland China', covid_data)) = cellstr('China');
   
 
     covid_data_weekly.Country(strcmp('Czechia', covid_data_weekly.Country)) = cellstr('Czech Republic');
@@ -82,9 +82,10 @@ elseif isCovid
        covid_data_gamma.Country(strcmp('Czechia', covid_data_gamma.Country)) = cellstr('Czech Republic');
        covid_data_gamma.Country(strcmp('Korea,_South', covid_data_gamma.Country)) = cellstr("South Korea");
        covid_data_gamma.Country(strcmp('United_Kingdom', covid_data_gamma.Country)) = cellstr("UK");
-       covid_data_gamma.Country(strcmp('Taiwan#', covid_data_weekly.Country)) = cellstr("Taiwan");
+       covid_data_gamma.Country(strcmp('Taiwan#', covid_data_gamma.Country)) = cellstr("Taiwan");
        covid_data_gamma.Country(strcmp("Cote_d'Ivoire", covid_data_gamma.Country)) = cellstr("Ivory Coast");
        covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")) = cellstr(strrep(covid_data_gamma.Country(contains(covid_data_gamma.Country, "_")), "_", " "));
+       covid_data_weekly.Country(contains(covid_data_weekly.Country, "_")) = cellstr(strrep(covid_data_weekly.Country(contains(covid_data_weekly.Country, "_")), "_", " "));
 
       covid_data_weekly(strcmp("Western Sahara", covid_data_weekly.Country), :) = [];
       covid_data_gamma(strcmp("Western Sahara", covid_data_gamma.Country), :) = [];
@@ -108,6 +109,7 @@ end
 %Find the available countries
 if isCovid
  countries = unique(covid_data_weekly.Country);
+
 
 
 %Getting the country from the user. For covid dataset specifically:
@@ -320,13 +322,12 @@ if historical
  forecast_date= forecast_date_temp;
 
 end
-country_vector  = zeros(height(forecast_date), 1);
-country_vector(:, :) = country;
+%country_vector  = zeros(height(forecast_date), 1);
+%country_vector(:, :) = country;
 results_table= addvars(results_table, t);
 results_table= addvars(results_table, S);
 results_table = addvars(results_table, I);
 results_table = addvars(results_table, R);
-results
 
 
 %I(t) peaks when S(t) = gamma/beta.
